@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScamShield AI — Architecture</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0e17;--panel:#111827;--surface:#1a2233;--border:#1e293b;--text:#e2e8f0;--muted:#64748b;--accent:#22d3ee;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--purple:#a78bfa;--blue:#3b82f6;--pink:#ec4899;--orange:#f97316;--teal:#14b8a6;--lime:#84cc16;--sky:#0ea5e9;--rose:#f43f5e}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:grid;grid-template-columns:260px 1fr;grid-template-rows:1fr auto}
+
+  .sidebar{grid-row:1/3;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+  .sidebar h1{font-size:14px;font-weight:700;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}
+  .sidebar .sub{font-size:10px;color:var(--muted);margin-bottom:16px}
+  .slabel{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:14px 0 5px;display:flex;align-items:center;gap:6px}
+  .slabel::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .presets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+  .pbtn{font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;transition:all .15s;font-family:inherit}
+  .pbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .pbtn.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+
+  .ltog{display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer;font-size:11px;user-select:none}
+  .ltog input{display:none}
+  .ldot{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:opacity .15s}
+  .ltog input:not(:checked)~.ldot{opacity:.2}
+  .ltog input:not(:checked)~span{opacity:.3}
+
+  .detail-card{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px;margin-top:6px;font-size:11px}
+  .detail-card .d-title{font-weight:600;color:var(--accent);margin-bottom:2px}
+  .detail-card .d-file{font-size:9px;color:var(--muted);font-family:'SF Mono','Fira Code',monospace;margin-bottom:5px}
+  .detail-card .d-desc{color:var(--text);line-height:1.5;margin-bottom:5px}
+  .detail-card .d-conn{font-size:10px;color:var(--muted)}
+  .detail-card .d-conn b{color:var(--text);font-weight:500}
+
+  .comment-list{margin-top:5px}
+  .comment-item{background:var(--bg);border-radius:4px;padding:6px 8px;margin-bottom:4px;font-size:10px;position:relative}
+  .comment-item .ct{color:var(--accent);font-weight:600}
+  .comment-item .cf{color:var(--muted);font-size:9px}
+  .comment-item .cx{margin-top:2px}
+  .comment-item .cd{position:absolute;top:4px;right:6px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px}
+  .comment-item .cd:hover{color:var(--red)}
+
+  .stats-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .stat{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:3px}
+  .stat b{color:var(--text);font-family:monospace;font-weight:500}
+
+  .canvas-area{position:relative;overflow:hidden;background:radial-gradient(circle at 15% 25%,rgba(34,211,238,.02) 0%,transparent 50%),radial-gradient(circle at 85% 75%,rgba(167,139,250,.02) 0%,transparent 50%),var(--bg)}
+  .canvas-area svg{width:100%;height:100%;display:block}
+
+  .zoom-controls{position:absolute;bottom:10px;right:12px;display:flex;gap:3px;z-index:10}
+  .zbtn{width:26px;height:26px;border-radius:4px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+  .zbtn:hover{border-color:var(--accent)}
+
+  .legend{position:absolute;bottom:10px;left:12px;display:flex;gap:10px;font-size:8px;color:var(--muted);z-index:10}
+  .legend-item{display:flex;align-items:center;gap:3px}
+
+  .tech-bar{position:absolute;top:8px;left:10px;display:flex;gap:4px;z-index:10;flex-wrap:wrap;max-width:70%}
+  .tbadge{font-size:7px;font-weight:600;padding:2px 5px;border-radius:3px;letter-spacing:.4px;text-transform:uppercase}
+
+  .region-label{font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;fill:var(--muted);opacity:.4}
+
+  .prompt-area{grid-column:2;background:var(--panel);border-top:1px solid var(--border);padding:8px 14px;display:flex;align-items:flex-start;gap:10px;max-height:100px;overflow-y:auto}
+  .prompt-text{flex:1;font-family:'SF Mono','Fira Code',monospace;font-size:10px;line-height:1.5;color:var(--muted);white-space:pre-wrap}
+  .cbtn{flex-shrink:0;padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:10px;cursor:pointer;transition:all .15s;font-family:inherit}
+  .cbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .cbtn.copied{border-color:var(--green);color:var(--green)}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:18px;width:360px;max-width:90vw}
+  .modal h3{font-size:13px;margin-bottom:2px}
+  .modal .mf{font-size:10px;color:var(--muted);margin-bottom:8px}
+  .modal textarea{width:100%;min-height:60px;padding:7px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:inherit;font-size:11px;resize:vertical}
+  .modal-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+  .modal-actions button{padding:5px 12px;border-radius:4px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);font-family:inherit}
+  .modal-actions .save{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+
+  @keyframes pulse-glow{0%,100%{filter:drop-shadow(0 0 3px currentColor);opacity:1}50%{filter:drop-shadow(0 0 10px currentColor);opacity:.8}}
+  .node-active{animation:pulse-glow 1.2s ease-in-out infinite}
+  .sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-track{background:transparent}.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>&#x1F6E1;&#xFE0F; ScamShield AI</h1>
+  <div class="sub">Full System Architecture</div>
+
+  <div class="slabel">Presets</div>
+  <div class="presets" id="presets"></div>
+
+  <div class="slabel">Layers</div>
+  <div id="layers"></div>
+
+  <div class="slabel">Connections</div>
+  <div id="conns"></div>
+
+  <div class="stats-row" id="statsRow">
+    <span class="stat">Nodes: <b id="sNodes">0</b></span>
+    <span class="stat">Conns: <b id="sConns">0</b></span>
+    <span class="stat">Layers: <b id="sLayers">0</b></span>
+  </div>
+
+  <div class="slabel">Selected</div>
+  <div id="detailPanel"><div class="detail-card"><div class="d-desc" style="color:var(--muted);font-style:italic">Click a node to see details</div></div></div>
+
+  <div class="slabel">Comments (<span id="cc">0</span>)</div>
+  <div class="comment-list" id="commentList"></div>
+</div>
+
+<div class="canvas-area">
+  <div class="tech-bar">
+    <span class="tbadge" style="background:rgba(34,211,238,.12);color:#22d3ee">Python 3.11</span>
+    <span class="tbadge" style="background:rgba(245,158,11,.12);color:#f59e0b">Firebase Functions 2nd Gen</span>
+    <span class="tbadge" style="background:rgba(59,130,246,.12);color:#3b82f6">Firestore</span>
+    <span class="tbadge" style="background:rgba(167,139,250,.12);color:#a78bfa">Gemini 2.0 Flash</span>
+    <span class="tbadge" style="background:rgba(16,185,129,.12);color:#10b981">Cloud Tasks</span>
+    <span class="tbadge" style="background:rgba(236,72,153,.12);color:#ec4899">Streamlit</span>
+    <span class="tbadge" style="background:rgba(249,115,22,.12);color:#f97316">Cloud Run</span>
+    <span class="tbadge" style="background:rgba(244,63,94,.12);color:#f43f5e">Cloudflare</span>
+    <span class="tbadge" style="background:rgba(132,204,22,.12);color:#84cc16">GitHub Actions</span>
+  </div>
+  <svg id="diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="zoom-controls">
+    <button class="zbtn" onclick="zm(.1)">+</button>
+    <button class="zbtn" onclick="zm(-.1)">&minus;</button>
+    <button class="zbtn" onclick="zmR()" style="font-size:9px">1:1</button>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="prompt-area">
+  <div class="prompt-text" id="promptOut">Click nodes to explore the ScamShield AI architecture. Toggle layers and connections to focus on specific subsystems.</div>
+  <button class="cbtn" id="cpBtn" onclick="copyP()">Copy</button>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="mTitle"></h3>
+    <div class="mf" id="mFile"></div>
+    <textarea id="mInput" placeholder="Add a comment..."></textarea>
+    <div class="modal-actions">
+      <button onclick="closeM()">Cancel</button>
+      <button class="save" onclick="saveC()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════ STATE ═══════
+const S={preset:'full',layers:{},conns:{request:1,data:1,llm:1,event:1,auth:1,read:1,deploy:1},comments:[],zoom:1,px:0,py:0,sel:null,mt:null};
+
+// ═══════ LAYER DEFS ═══════
+const LD={
+  entry:{c:'#f97316',l:'Entry Points'},
+  handler:{c:'#22d3ee',l:'Request Handler'},
+  engine:{c:'#a78bfa',l:'Processing Engine'},
+  ai:{c:'#ec4899',l:'AI / Personas'},
+  extraction:{c:'#10b981',l:'Evidence Extraction'},
+  storage:{c:'#3b82f6',l:'Data Storage'},
+  callback:{c:'#f59e0b',l:'Callbacks / Tasks'},
+  dashboard:{c:'#f43f5e',l:'Dashboard'},
+  infra:{c:'#84cc16',l:'Infrastructure'},
+  external:{c:'#64748b',l:'External Services'}
+};
+Object.keys(LD).forEach(k=>S.layers[k]=1);
+
+// ═══════ CONNECTION STYLES ═══════
+const CS={
+  request:{c:'#22d3ee',d:'',l:'Request'},
+  data:{c:'#3b82f6',d:'6,3',l:'Data'},
+  llm:{c:'#a78bfa',d:'8,4',l:'LLM / AI'},
+  event:{c:'#f59e0b',d:'4,4',l:'Event'},
+  auth:{c:'#ef4444',d:'3,3',l:'Auth'},
+  read:{c:'#14b8a6',d:'5,2',l:'Read'},
+  deploy:{c:'#84cc16',d:'2,4',l:'Deploy'}
+};
+
+// ═══════ PRESETS ═══════
+const PR={
+  full:{l:'Full System',la:()=>{const o={};Object.keys(LD).forEach(k=>o[k]=1);return o}},
+  backend:{l:'Backend',la:()=>({entry:1,handler:1,engine:1,ai:1,extraction:1,storage:1,callback:1,dashboard:0,infra:0,external:1})},
+  dashboard:{l:'Dashboard',la:()=>({entry:0,handler:0,engine:0,ai:0,extraction:0,storage:1,callback:0,dashboard:1,infra:1,external:0})},
+  pipeline:{l:'Pipeline',la:()=>({entry:1,handler:1,engine:1,ai:1,extraction:1,storage:0,callback:0,dashboard:0,infra:0,external:0})},
+  evidence:{l:'Evidence',la:()=>({entry:0,handler:0,engine:1,ai:0,extraction:1,storage:1,callback:1,dashboard:0,infra:0,external:1})},
+  infra:{l:'Infra / CI',la:()=>({entry:0,handler:0,engine:0,ai:0,extraction:0,storage:0,callback:0,dashboard:1,infra:1,external:1})}
+};
+
+// ═══════ NODES ═══════
+const N=[
+  // Entry (top)
+  {id:'guvi-api',l:'GUVI Webhook',s:'POST /guvi_honeypot',x:120,y:40,w:130,h:46,ly:'entry',c:'#f97316',
+   desc:'External endpoint receiving scam messages from GUVI hackathon platform.',file:'functions/main.py',conns:['api-key-auth']},
+  {id:'user-browser',l:'User Browser',s:'your-dashboard-domain.example.com',x:880,y:40,w:140,h:46,ly:'entry',c:'#f97316',
+   desc:'Dashboard users access via Cloudflare-proxied URL.',file:'—',conns:['cf-worker']},
+
+  // Handler
+  {id:'api-key-auth',l:'API Key Auth',s:'validate_api_key()',x:320,y:40,w:130,h:46,ly:'handler',c:'#22d3ee',
+   desc:'Validates x-api-key header against SCAMSHIELD_API_KEY from Secret Manager.',file:'functions/guvi/handler.py',conns:['handler']},
+  {id:'handler',l:'Webhook Handler',s:'process_honeypot_request()',x:520,y:40,w:155,h:46,ly:'handler',c:'#22d3ee',
+   desc:'Main handler: parses request, manages session, orchestrates pipeline, returns response.',file:'functions/guvi/handler.py',conns:['models','orchestrator','sessions','rate-limiter']},
+  {id:'models',l:'Pydantic Models',s:'guvi/models.py',x:730,y:40,w:130,h:46,ly:'handler',c:'#22d3ee',
+   desc:'GuviRequest, GuviResponse, SessionState, ExtractedIntelligence, GuviCallbackPayload. CamelCase aliases for GUVI API.',file:'functions/guvi/models.py',conns:[]},
+
+  // Engine
+  {id:'orchestrator',l:'Orchestrator',s:'engine/orchestrator.py',x:300,y:150,w:155,h:52,ly:'engine',c:'#a78bfa',
+   desc:'Coordinates pipeline: classify → persona → extract → respond. Manages strategy adjustments and state transitions.',file:'functions/engine/orchestrator.py',conns:['classifier','gemini-client','regex','keywords','context']},
+  {id:'classifier',l:'Scam Classifier',s:'SCAM_CLASSIFIER_PROMPT',x:80,y:270,w:150,h:46,ly:'engine',c:'#a78bfa',
+   desc:'Classifies into KYC_BANKING, DIGITAL_ARREST, JOB_SCAM, SEXTORTION, LOTTERY_PRIZE, TECH_SUPPORT.',file:'functions/gemini/prompts/classifier.py',conns:['sharma','lakshmi','vikram']},
+  {id:'context',l:'Pipeline Context',s:'engine/context.py',x:510,y:150,w:140,h:52,ly:'engine',c:'#a78bfa',
+   desc:'Carries language detection, edge-case analysis, engagement depth. Dynamic prompt assembly with priorities.',file:'functions/engine/context.py',conns:[]},
+  {id:'sanitizer',l:'Sanitizer',s:'utils/sanitizer.py',x:160,y:150,w:110,h:52,ly:'engine',c:'#a78bfa',
+   desc:'Strips prompt injection (system overrides, delimiters, role-play). Max 2000 chars/msg, 20 history msgs.',file:'functions/utils/sanitizer.py',conns:[]},
+  {id:'rate-limiter',l:'Rate Limiter',s:'utils/rate_limiter.py',x:700,y:150,w:120,h:52,ly:'engine',c:'#a78bfa',
+   desc:'Per-session: max 100 total, 10/min. Transactional Firestore counter. Fallback allows all if unavailable.',file:'functions/utils/rate_limiter.py',conns:['rate-limits']},
+
+  // AI / Personas
+  {id:'gemini-client',l:'Gemini Client',s:'gemini/client.py',x:520,y:270,w:140,h:46,ly:'ai',c:'#ec4899',
+   desc:'classify_scam(), generate_persona_response(), extract_evidence_llm(). Circuit breaker, singleton, keyword fallback.',file:'functions/gemini/client.py',conns:['gemini-api']},
+  {id:'sharma',l:'Sharma Uncle',s:'67yr, Delhi, retired SBI',x:80,y:390,w:130,h:44,ly:'ai',c:'#ec4899',
+   desc:'Best for KYC/banking & tech support. Hinglish, demands employee ID, references wife Kamla & son Rohit.',file:'functions/gemini/prompts/personas/sharma_uncle.py',conns:['gemini-client']},
+  {id:'lakshmi',l:'Lakshmi Aunty',s:'55yr, Mumbai, homemaker',x:250,y:390,w:135,h:44,ly:'ai',c:'#ec4899',
+   desc:'Best for lottery/prize & KYC. Tamil expressions, tangential delays, references sons Arun & Karthik.',file:'functions/gemini/prompts/personas/lakshmi_aunty.py',conns:['gemini-client']},
+  {id:'vikram',l:'Vikram',s:'35yr, Bangalore, IT pro',x:420,y:390,w:120,h:44,ly:'ai',c:'#ec4899',
+   desc:'Best for digital arrest & job scams. Tech-skeptic, demands FIR/badge numbers, references Cyber Cell friend.',file:'functions/gemini/prompts/personas/vikram_professional.py',conns:['gemini-client']},
+
+  // Extraction
+  {id:'regex',l:'Regex Extractors',s:'extractors/regex_patterns.py',x:580,y:390,w:145,h:44,ly:'extraction',c:'#10b981',
+   desc:'9 types: UPI IDs (40+ handles), bank accounts, phones, emails, URLs, IFSC, Aadhaar (Verhoeff), PAN, amounts.',file:'functions/extractors/regex_patterns.py',conns:['evidence-idx']},
+  {id:'keywords',l:'Keyword Detection',s:'extractors/keywords.py',x:750,y:390,w:145,h:44,ly:'extraction',c:'#10b981',
+   desc:'11 categories (kyc, banking, otp, urgency, authority, money, job, lottery, threat, sextortion, tech). Weighted scoring.',file:'functions/extractors/keywords.py',conns:['evidence-idx']},
+
+  // Storage
+  {id:'sessions',l:'Sessions Store',s:'honeypot_sessions',x:700,y:270,w:140,h:46,ly:'storage',c:'#3b82f6',
+   desc:'Firestore collection: session state, conversation, evidence, strategy. Batch updates, lazy init, in-memory fallback.',file:'functions/firestore/sessions.py',conns:[]},
+  {id:'evidence-idx',l:'Evidence Index',s:'evidence_index',x:750,y:480,w:130,h:44,ly:'storage',c:'#3b82f6',
+   desc:'Cross-session evidence lookup. Indexes UPI, bank, phone, email by type:value. Tracks first/last seen, occurrences.',file:'functions/firestore/sessions.py',conns:[]},
+  {id:'rate-limits',l:'Rate Limits',s:'rate_limits collection',x:890,y:270,w:120,h:46,ly:'storage',c:'#3b82f6',
+   desc:'Per-session counters: minute buckets, total count. Transactional updates.',file:'functions/firestore/sessions.py',conns:[]},
+
+  // Callback
+  {id:'callback-svc',l:'GUVI Callback',s:'guvi/callback.py',x:80,y:480,w:135,h:44,ly:'callback',c:'#f59e0b',
+   desc:'GuviCallbackService: send_final_result() with retries (3x exponential backoff) + circuit breaker (fail_max=3).',file:'functions/guvi/callback.py',conns:['guvi-endpoint']},
+  {id:'cloud-tasks',l:'Cloud Tasks',s:'callback_scheduler.py',x:250,y:480,w:140,h:44,ly:'callback',c:'#f59e0b',
+   desc:'Schedules delayed callback after 10s inactivity. Reschedules on each message. Queue: callback-queue in asia-south1.',file:'functions/tasks/callback_scheduler.py',conns:['callback-svc']},
+
+  // Dashboard
+  {id:'cf-worker',l:'Cloudflare Worker',s:'your-cloudflare-worker-name',x:880,y:130,w:145,h:44,ly:'infra',c:'#f43f5e',
+   desc:'Proxies your-dashboard-domain.example.com → Cloud Run. MUST use redirect:"manual". Rocket Loader, Email Obfuscation OFF.',file:'cloudflare worker',conns:['cloud-run']},
+  {id:'cloud-run',l:'Cloud Run',s:'scamshield-dashboard',x:880,y:210,w:130,h:44,ly:'infra',c:'#f43f5e',
+   desc:'Hosts Streamlit dashboard. asia-south1, min:0/max:2, 512MB. Secrets from Secret Manager via --set-secrets.',file:'dashboard/',conns:['dash-app']},
+  {id:'dash-app',l:'Streamlit App',s:'dashboard/app.py',x:880,y:300,w:130,h:44,ly:'dashboard',c:'#f43f5e',
+   desc:'Home page: live metrics (sessions, active, callbacks, confidence), recent activity table, navigation.',file:'dashboard/app.py',conns:['dash-auth','dash-fs','dash-pages']},
+  {id:'dash-auth',l:'Auth Gate',s:'utils/auth.py',x:1060,y:210,w:110,h:44,ly:'dashboard',c:'#f43f5e',
+   desc:'require_auth(): Google OAuth via st.login(), restricts to authorized users. Hides sidebar on login/denied.',file:'dashboard/utils/auth.py',conns:[]},
+  {id:'dash-pages',l:'Dashboard Pages',s:'9 pages (6 active)',x:1060,y:300,w:130,h:44,ly:'dashboard',c:'#f43f5e',
+   desc:'Testing, Live Sessions, Evidence, Analytics, Intelligence, Persona, Campaigns, Engagement. Follow template pattern.',file:'dashboard/pages/',conns:['dash-fs','dash-display']},
+  {id:'dash-fs',l:'Firestore Client',s:'utils/firestore_client.py',x:1060,y:390,w:135,h:44,ly:'dashboard',c:'#f43f5e',
+   desc:'Read-only Firestore access. fetch_all_sessions(), fetch_session(), fetch_conversation(). Cached with @st.cache_data.',file:'dashboard/utils/firestore_client.py',conns:['sessions','evidence-idx']},
+  {id:'dash-display',l:'Display Utils',s:'utils/display.py',x:1060,y:480,w:120,h:44,ly:'dashboard',c:'#f43f5e',
+   desc:'render_conversation() chat bubbles, render_evidence() table (11 types), render_session_metadata() sidebar.',file:'dashboard/utils/display.py',conns:[]},
+
+  // Infrastructure
+  {id:'gh-actions',l:'GitHub Actions',s:'CI/CD pipelines',x:420,y:560,w:130,h:44,ly:'infra',c:'#84cc16',
+   desc:'deploy.yml (push to main): test → deploy functions → deploy dashboard. test.yml: PRs/branches.',file:'.github/workflows/',conns:['wif','cloud-run']},
+  {id:'wif',l:'Workload Identity',s:'Keyless OIDC',x:600,y:560,w:135,h:44,ly:'infra',c:'#84cc16',
+   desc:'WIF pool/provider for GitHub Actions. SA: firebase-github-deploy@. No stored secrets for deploy.',file:'setup-wif.sh',conns:[]},
+  {id:'secret-mgr',l:'Secret Manager',s:'GCP secrets',x:780,y:560,w:125,h:44,ly:'infra',c:'#84cc16',
+   desc:'GEMINI_API_KEY, SCAMSHIELD_API_KEY (functions), OAUTH_CLIENT_ID/SECRET, COOKIE_SECRET, REDIRECT_URI (dashboard).',file:'GCP Console',conns:[]},
+
+  // External
+  {id:'gemini-api',l:'Gemini 2.0 Flash',s:'Google AI API',x:580,y:480,w:135,h:44,ly:'external',c:'#64748b',
+   desc:'Classification + response generation. Safety: BLOCK_NONE for most categories. Singleton client, circuit breaker.',file:'google.genai SDK',conns:[]},
+  {id:'guvi-endpoint',l:'GUVI API',s:'hackathon.guvi.in',x:80,y:560,w:120,h:44,ly:'external',c:'#64748b',
+   desc:'POST /api/updateHoneyPotFinalResult. Receives intelligence report. Auth: x-api-key header.',file:'external',conns:[]},
+  {id:'firestore-svc',l:'Firestore',s:'your-gcp-project-id',x:940,y:560,w:110,h:44,ly:'external',c:'#64748b',
+   desc:'Firebase Firestore in asia-south1. Collections: honeypot_sessions, evidence_index, rate_limits.',file:'GCP',conns:[]},
+];
+
+// ═══════ CONNECTIONS ═══════
+const C=[
+  // Request flow
+  {f:'guvi-api',t:'api-key-auth',tp:'request',l:'POST'},
+  {f:'api-key-auth',t:'handler',tp:'request',l:'validated'},
+  {f:'handler',t:'models',tp:'data',l:'parse'},
+  {f:'handler',t:'orchestrator',tp:'request',l:'process'},
+  {f:'handler',t:'sessions',tp:'data',l:'get/save'},
+  {f:'handler',t:'rate-limiter',tp:'data',l:'check'},
+
+  // Engine
+  {f:'orchestrator',t:'classifier',tp:'data',l:'classify'},
+  {f:'orchestrator',t:'gemini-client',tp:'llm',l:'generate'},
+  {f:'orchestrator',t:'regex',tp:'data',l:'extract'},
+  {f:'orchestrator',t:'keywords',tp:'data',l:'detect'},
+  {f:'orchestrator',t:'context',tp:'data',l:'enrich'},
+  {f:'orchestrator',t:'sanitizer',tp:'data',l:'sanitize'},
+  {f:'orchestrator',t:'callback-svc',tp:'event',l:'trigger'},
+  {f:'orchestrator',t:'cloud-tasks',tp:'event',l:'schedule'},
+
+  // Personas → Classifier
+  {f:'classifier',t:'sharma',tp:'data',l:'select'},
+  {f:'classifier',t:'lakshmi',tp:'data',l:'select'},
+  {f:'classifier',t:'vikram',tp:'data',l:'select'},
+
+  // Personas → Gemini
+  {f:'sharma',t:'gemini-client',tp:'llm',l:'prompt'},
+  {f:'lakshmi',t:'gemini-client',tp:'llm',l:'prompt'},
+  {f:'vikram',t:'gemini-client',tp:'llm',l:'prompt'},
+
+  // AI → External
+  {f:'gemini-client',t:'gemini-api',tp:'llm',l:'API call'},
+
+  // Extraction → Storage
+  {f:'regex',t:'evidence-idx',tp:'data',l:'index'},
+  {f:'keywords',t:'evidence-idx',tp:'data',l:'store'},
+
+  // Callback
+  {f:'cloud-tasks',t:'callback-svc',tp:'event',l:'delayed 10s'},
+  {f:'callback-svc',t:'guvi-endpoint',tp:'request',l:'POST result'},
+  {f:'callback-svc',t:'sessions',tp:'data',l:'mark sent'},
+
+  // Rate limiter → storage
+  {f:'rate-limiter',t:'rate-limits',tp:'data',l:'count'},
+
+  // Dashboard flow
+  {f:'user-browser',t:'cf-worker',tp:'request',l:'HTTPS'},
+  {f:'cf-worker',t:'cloud-run',tp:'request',l:'proxy'},
+  {f:'cloud-run',t:'dash-app',tp:'request',l:'serve'},
+  {f:'dash-app',t:'dash-auth',tp:'auth',l:'require_auth'},
+  {f:'dash-app',t:'dash-pages',tp:'data',l:'navigate'},
+  {f:'dash-pages',t:'dash-fs',tp:'read',l:'fetch'},
+  {f:'dash-pages',t:'dash-display',tp:'data',l:'render'},
+  {f:'dash-fs',t:'sessions',tp:'read',l:'read sessions'},
+  {f:'dash-fs',t:'evidence-idx',tp:'read',l:'read evidence'},
+
+  // Infrastructure
+  {f:'gh-actions',t:'wif',tp:'auth',l:'OIDC token'},
+  {f:'gh-actions',t:'cloud-run',tp:'deploy',l:'gcloud run deploy'},
+  {f:'secret-mgr',t:'handler',tp:'auth',l:'API keys'},
+  {f:'secret-mgr',t:'cloud-run',tp:'auth',l:'OAuth secrets'},
+
+  // Storage → external
+  {f:'sessions',t:'firestore-svc',tp:'data',l:''},
+  {f:'evidence-idx',t:'firestore-svc',tp:'data',l:''},
+  {f:'rate-limits',t:'firestore-svc',tp:'data',l:''},
+];
+
+// ═══════ INIT ═══════
+function init(){
+  // Presets
+  const pe=document.getElementById('presets');
+  for(const[k,p]of Object.entries(PR)){const b=document.createElement('button');b.className='pbtn'+(k==='full'?' active':'');b.textContent=p.l;b.dataset.k=k;b.onclick=()=>setPR(k);pe.appendChild(b);}
+  S.preset='full';
+
+  // Layers
+  const le=document.getElementById('layers');
+  for(const[k,d]of Object.entries(LD)){const lb=document.createElement('label');lb.className='ltog';lb.innerHTML=`<input type="checkbox" checked data-ly="${k}"><span class="ldot" style="background:${d.c}"></span><span>${d.l}</span>`;lb.querySelector('input').addEventListener('change',e=>{S.layers[k]=e.target.checked?1:0;S.preset='';updPR();render();});le.appendChild(lb);}
+
+  // Conns
+  const ce=document.getElementById('conns');
+  for(const[k,d]of Object.entries(CS)){const lb=document.createElement('label');lb.className='ltog';lb.innerHTML=`<input type="checkbox" checked data-cn="${k}"><span class="ldot" style="background:${d.c}"></span><span>${d.l}</span>`;lb.querySelector('input').addEventListener('change',e=>{S.conns[k]=e.target.checked?1:0;render();});ce.appendChild(lb);}
+
+  // Legend
+  const lg=document.getElementById('legend');
+  for(const[k,d]of Object.entries(CS)){const div=document.createElement('div');div.className='legend-item';const ds=d.d?`style="stroke-dasharray:${d.d}"`:'';div.innerHTML=`<svg width="18" height="2"><line x1="0" y1="1" x2="18" y2="1" stroke="${d.c}" stroke-width="2" ${ds}/></svg><span>${d.l}</span>`;lg.appendChild(div);}
+
+  render();
+}
+
+function setPR(k){S.preset=k;S.layers=PR[k].la();updPR();document.querySelectorAll('[data-ly]').forEach(cb=>cb.checked=!!S.layers[cb.dataset.ly]);render();}
+function updPR(){document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('active',b.dataset.k===S.preset));}
+
+// ═══════ RENDER ═══════
+function render(){
+  const svg=document.getElementById('diagram');
+  svg.setAttribute('viewBox',`${-S.px} ${-S.py} ${1220/S.zoom} ${640/S.zoom}`);
+  let h='<defs>';
+  for(const[k,d]of Object.entries(CS))h+=`<marker id="a-${k}" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="${d.c}"/></marker>`;
+  h+='</defs>';
+
+  // Region labels
+  h+=`<text class="region-label" x="350" y="22">BACKEND  ·  CLOUD FUNCTIONS</text>`;
+  h+=`<text class="region-label" x="950" y="22">DASHBOARD  ·  CLOUD RUN</text>`;
+  h+=`<text class="region-label" x="550" y="550">INFRASTRUCTURE</text>`;
+
+  // Connections
+  const vis=new Set(N.filter(n=>S.layers[n.ly]).map(n=>n.id));
+  let vc=0;
+  for(const cn of C){
+    if(!S.conns[cn.tp]||!vis.has(cn.f)||!vis.has(cn.t))continue;
+    const fn=N.find(n=>n.id===cn.f),tn=N.find(n=>n.id===cn.t),st=CS[cn.tp];
+    const x1=fn.x+fn.w/2,y1=fn.y+fn.h/2,x2=tn.x+tn.w/2,y2=tn.y+tn.h/2;
+    const dx=x2-x1,cx1=x1+dx*.4,cx2=x2-dx*.4;
+    const da=st.d?`stroke-dasharray="${st.d}"`:'';
+    h+=`<path d="M${x1},${y1} C${cx1},${y1} ${cx2},${y2} ${x2},${y2}" fill="none" stroke="${st.c}" stroke-width="1.2" ${da} marker-end="url(#a-${cn.tp})" opacity=".4"/>`;
+    if(cn.l){const mx=(x1+x2)/2,my=(y1+y2)/2-5;h+=`<text x="${mx}" y="${my}" fill="${st.c}" font-size="7" text-anchor="middle" opacity=".5">${cn.l}</text>`;}
+    vc++;
+  }
+
+  // Nodes
+  let vn=0;
+  for(const n of N){
+    if(!S.layers[n.ly])continue;
+    const hc=S.comments.some(c=>c.t===n.id),isSel=S.sel===n.id;
+    const sc=isSel?'#22d3ee':hc?'rgba(34,211,238,.6)':'rgba(255,255,255,.06)';
+    const sw=isSel?2.5:hc?1.5:1;
+    h+=`<g style="cursor:pointer;color:${n.c}" onclick="selNode('${n.id}')">`;
+    h+=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7" fill="${n.c}" fill-opacity=".12" stroke="${sc}" stroke-width="${sw}"/>`;
+    h+=`<text x="${n.x+n.w/2}" y="${n.y+n.h/2-4}" fill="${n.c}" font-size="10" font-weight="600" text-anchor="middle">${n.l}</text>`;
+    h+=`<text x="${n.x+n.w/2}" y="${n.y+n.h/2+9}" fill="#64748b" font-size="7" text-anchor="middle" font-family="monospace">${n.s}</text>`;
+    if(hc)h+=`<circle cx="${n.x+n.w-5}" cy="${n.y+5}" r="3" fill="#22d3ee"/>`;
+    h+=`</g>`;
+    vn++;
+  }
+  svg.innerHTML=h;
+
+  // Stats
+  document.getElementById('sNodes').textContent=vn;
+  document.getElementById('sConns').textContent=vc;
+  document.getElementById('sLayers').textContent=Object.values(S.layers).filter(Boolean).length;
+
+  updPrompt();
+}
+
+// ═══════ NODE SELECTION ═══════
+function selNode(id){
+  S.sel=id;
+  const n=N.find(x=>x.id===id);
+  if(!n)return;
+  const dp=document.getElementById('detailPanel');
+  const connsOut=C.filter(c=>c.f===id).map(c=>{const t=N.find(x=>x.id===c.t);return t?`→ <b>${t.l}</b> (${c.l||c.tp})`:null}).filter(Boolean);
+  const connsIn=C.filter(c=>c.t===id).map(c=>{const f=N.find(x=>x.id===c.f);return f?`← <b>${f.l}</b> (${c.l||c.tp})`:null}).filter(Boolean);
+
+  dp.innerHTML=`<div class="detail-card">
+    <div class="d-title">${n.l}</div>
+    <div class="d-file">${n.file}</div>
+    <div class="d-desc">${n.desc}</div>
+    ${(connsOut.length||connsIn.length)?`<div class="d-conn">${[...connsOut,...connsIn].join('<br>')}</div>`:''}
+    <button style="margin-top:6px;font-size:10px;padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--accent);cursor:pointer;font-family:inherit" onclick="openM('${n.id}')">Add comment</button>
+  </div>`;
+  render();
+}
+
+// ═══════ COMMENTS ═══════
+function openM(id){const n=N.find(x=>x.id===id);if(!n)return;S.mt=id;document.getElementById('mTitle').textContent=n.l;document.getElementById('mFile').textContent=n.file;document.getElementById('mInput').value='';document.getElementById('modal').classList.add('open');setTimeout(()=>document.getElementById('mInput').focus(),100);}
+function closeM(){document.getElementById('modal').classList.remove('open');S.mt=null;}
+function saveC(){const t=document.getElementById('mInput').value.trim();if(!t)return;const n=N.find(x=>x.id===S.mt);S.comments.push({id:Date.now(),t:S.mt,tl:n.l,tf:n.file,tx:t});closeM();renC();render();}
+function delC(id){S.comments=S.comments.filter(c=>c.id!==id);renC();render();}
+function renC(){document.getElementById('cc').textContent=S.comments.length;document.getElementById('commentList').innerHTML=S.comments.map(c=>`<div class="comment-item"><button class="cd" onclick="delC(${c.id})">&times;</button><div class="ct">${c.tl}</div><div class="cf">${c.tf}</div><div class="cx">${c.tx}</div></div>`).join('');}
+
+// ═══════ ZOOM ═══════
+function zm(d){S.zoom=Math.max(.4,Math.min(2.5,S.zoom+d));render();}
+function zmR(){S.zoom=1;S.px=0;S.py=0;render();}
+
+// ═══════ PROMPT ═══════
+function updPrompt(){
+  const p=['ScamShield AI architecture'];
+  const vis=Object.entries(S.layers).filter(([,v])=>v).map(([k])=>LD[k].l);
+  const hid=Object.entries(S.layers).filter(([,v])=>!v).map(([k])=>LD[k].l);
+  if(hid.length>0&&hid.length<=vis.length)p.push(`Showing: ${vis.join(', ')}`);
+  if(S.sel){const n=N.find(x=>x.id===S.sel);if(n)p.push(`\nSelected: ${n.l} (${n.file})\n${n.desc}`);}
+  if(S.comments.length){p.push('\n\nComments:');S.comments.forEach(c=>p.push(`  ${c.tl} (${c.tf}): ${c.tx}`));}
+  document.getElementById('promptOut').textContent=p.join('\n');
+}
+
+function copyP(){navigator.clipboard.writeText(document.getElementById('promptOut').textContent).then(()=>{const b=document.getElementById('cpBtn');b.textContent='Copied!';b.classList.add('copied');setTimeout(()=>{b.textContent='Copy';b.classList.remove('copied');},1500);});}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM();});
+init();
+</script>
+</body>
+</html>

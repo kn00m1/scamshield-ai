@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GUVI Evaluation Playground — ScamShield AI</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232738;
+    --border: #2d3148;
+    --text: #e4e6f0;
+    --text-dim: #8b8fa3;
+    --accent: #6c7aff;
+    --accent-glow: #6c7aff33;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --radius: 8px;
+    --mono: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header {
+    padding: 20px 24px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  header h1 span { color: var(--accent); }
+  header p { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; }
+  .tabs {
+    display: flex;
+    gap: 0;
+  }
+  .tab {
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* --- Cards --- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .card-pts {
+    font-size: 13px;
+    font-family: var(--mono);
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--accent-glow);
+    color: var(--accent);
+  }
+  .card-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  /* --- Controls --- */
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 13px;
+    min-width: 180px;
+    color: var(--text-dim);
+  }
+  .ctrl-value {
+    font-family: var(--mono);
+    font-size: 13px;
+    min-width: 40px;
+    text-align: right;
+    color: var(--text);
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+    flex: 1;
+    min-width: 120px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  input[type="number"] {
+    width: 64px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    text-align: center;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* --- Toggle --- */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .toggle {
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--green); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+  .toggle-label {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* --- Checkbox --- */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .check-row.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-box::after {
+    content: '✓';
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+  }
+  .check-row.checked .check-box::after { display: block; }
+  .field-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tag-req { background: #34d39922; color: var(--green); }
+  .tag-opt { background: #fbbf2422; color: var(--amber); }
+  .tag-penalty { background: #f8717122; color: var(--red); }
+
+  /* --- Score Bar --- */
+  .score-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .score-total {
+    font-size: 42px;
+    font-weight: 700;
+    font-family: var(--mono);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .score-total .denom { font-size: 20px; color: var(--text-dim); }
+  .score-bar-visual {
+    display: flex;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 12px 0;
+    background: var(--bg);
+  }
+  .bar-seg {
+    height: 100%;
+    transition: width 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .score-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  /* --- Presets --- */
+  .presets {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  /* --- JSON / API Tab --- */
+  .api-sub-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .api-sub-tab {
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .api-sub-tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+  }
+  .api-panel { display: none; }
+  .api-panel.active { display: block; }
+  pre.json {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .j-key { color: var(--cyan); }
+  .j-str { color: var(--green); }
+  .j-num { color: var(--amber); }
+  .j-bool { color: var(--purple); }
+  .j-null { color: var(--red); }
+  .j-bracket { color: var(--text-dim); }
+  .j-comment { color: var(--text-dim); font-style: italic; font-size: 11px; }
+
+  .api-field-list {
+    margin-top: 12px;
+  }
+  .api-field-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .api-field-name {
+    font-family: var(--mono);
+    color: var(--cyan);
+    min-width: 200px;
+  }
+  .api-field-desc {
+    color: var(--text-dim);
+    flex: 1;
+  }
+
+  /* --- Conversation Flow Tab --- */
+  .timeline {
+    position: relative;
+    padding-left: 30px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .turn {
+    position: relative;
+    margin-bottom: 20px;
+    opacity: 0.3;
+    transition: opacity 0.4s;
+  }
+  .turn.visible { opacity: 1; }
+  .turn-dot {
+    position: absolute;
+    left: -22px;
+    top: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    transition: all 0.3s;
+  }
+  .turn.visible .turn-dot {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .turn-num {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .msg {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-bottom: 6px;
+    max-width: 600px;
+  }
+  .msg-scammer {
+    background: #f8717122;
+    border-left: 3px solid var(--red);
+  }
+  .msg-agent {
+    background: #34d39922;
+    border-left: 3px solid var(--green);
+  }
+  .msg-sender {
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .msg-scammer .msg-sender { color: var(--red); }
+  .msg-agent .msg-sender { color: var(--green); }
+  .extracted-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    margin-right: 4px;
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+  .flow-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .flow-btn {
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .flow-btn:hover { background: var(--accent); color: #fff; }
+  .flow-status {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+  .running-score {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .running-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .running-label { color: var(--text-dim); }
+  .running-val { font-family: var(--mono); font-weight: 600; }
+
+  /* --- Final Score Tab --- */
+  .scenario-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .scenario-row input[type="text"] {
+    flex: 1;
+    min-width: 140px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .scenario-row input[type="text"]:focus,
+  .scenario-row input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .scenario-remove {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--red);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scenario-remove:hover { background: #f8717122; }
+  .add-scenario-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    margin-bottom: 16px;
+  }
+  .add-scenario-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .weight-warning {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+  .weight-ok { background: #34d39922; color: var(--green); }
+  .weight-err { background: #f8717122; color: var(--red); }
+  .final-formula {
+    font-family: var(--mono);
+    font-size: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 12px;
+    line-height: 2;
+  }
+  .final-result {
+    font-size: 36px;
+    font-weight: 700;
+    font-family: var(--mono);
+    text-align: center;
+    margin-top: 12px;
+    color: var(--green);
+  }
+
+  /* --- Prompt Output (bottom) --- */
+  .prompt-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 24px;
+    position: relative;
+  }
+  .prompt-box h3 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-dim);
+  }
+  .prompt-text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .prompt-text strong { color: var(--accent); }
+  .copy-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* --- Grid layouts --- */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  .tier-indicator {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+  .tier-active { color: var(--green); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>GUVI</span> Evaluation Playground</h1>
+  <p>Interactive scoring calculator for the India AI Impact Buildathon honeypot evaluation</p>
+  <div class="tabs">
+    <button class="tab active" data-tab="calc">Score Calculator</button>
+    <button class="tab" data-tab="api">API Format Explorer</button>
+    <button class="tab" data-tab="flow">Conversation Flow</button>
+    <button class="tab" data-tab="final">Final Score</button>
+  </div>
+</header>
+
+<main>
+  <!-- ====== TAB 1: Score Calculator ====== -->
+  <div class="panel active" id="panel-calc">
+
+    <div class="presets">
+      <button class="preset-btn" onclick="applyPreset('perfect')">Perfect Score (100)</button>
+      <button class="preset-btn" onclick="applyPreset('minimum')">Minimum Viable (52)</button>
+      <button class="preset-btn" onclick="applyPreset('scamshield')">ScamShield Current (~88)</button>
+    </div>
+
+    <div class="score-bar-wrap" id="scoreBar">
+      <div class="score-total"><span id="totalScore">0</span><span class="denom"> / 100</span></div>
+      <div class="score-bar-visual" id="barVisual"></div>
+      <div class="score-legend" id="barLegend"></div>
+    </div>
+
+    <!-- Scam Detection -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">1. Scam Detection</span>
+        <span class="card-pts" id="pts-detect">0 / 20</span>
+      </div>
+      <div class="card-desc">Binary: scamDetected must be true in final output</div>
+      <div class="toggle-wrap">
+        <div class="toggle" id="toggleDetect" onclick="toggleScamDetected()"></div>
+        <span class="toggle-label" id="detectLabel">scamDetected: false</span>
+      </div>
+    </div>
+
+    <!-- Extracted Intelligence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">2. Extracted Intelligence</span>
+        <span class="card-pts" id="pts-intel">0 / 30</span>
+      </div>
+      <div class="card-desc">Points per item = 30 / total fake data fields. Extract more planted data = more points.</div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Total fake data fields in scenario</span>
+        <input type="number" id="intelTotal" min="1" max="20" value="4" onchange="recalc()">
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Correctly extracted</span>
+        <input type="range" id="intelExtracted" min="0" max="20" value="3" oninput="syncIntelMax(); recalc()">
+        <span class="ctrl-value" id="intelExtractedVal">3</span>
+      </div>
+      <div style="font-size:12px; color:var(--text-dim); margin-top:6px;">
+        Points per item: <span id="ptsPerItem" style="font-family:var(--mono); color:var(--amber);">7.5</span>
+      </div>
+    </div>
+
+    <!-- Conversation Quality -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">3. Conversation Quality</span>
+        <span class="card-pts" id="pts-conv">0 / 30</span>
+      </div>
+      <div class="card-desc">5 sub-categories measuring turn depth, investigative questions, and red flag identification</div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Turn count <span class="tier-indicator" id="tier-turns"></span></span>
+        <input type="range" id="convTurns" min="0" max="10" value="8" oninput="recalc()">
+        <span class="ctrl-value" id="convTurnsVal">8</span>
+        <span class="ctrl-value" style="color:var(--green);" id="pts-turns">8</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Questions asked <span class="tier-indicator" id="tier-questions"></span></span>
+        <input type="range" id="convQuestions" min="0" max="10" value="5" oninput="recalc()">
+        <span class="ctrl-value" id="convQuestionsVal">5</span>
+        <span class="ctrl-value" style="color:var(--green);" id="pts-questions">4</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Relevant questions <span class="tier-indicator" id="tier-relevant"></span></span>
+        <input type="range" id="convRelevant" min="0" max="5" value="3" oninput="recalc()">
+        <span class="ctrl-value" id="convRelevantVal">3</span>
+        <span class="ctrl-value" style="color:var(--green);" id="pts-relevant">3</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Red flags identified <span class="tier-indicator" id="tier-flags"></span></span>
+        <input type="range" id="convFlags" min="0" max="10" value="5" oninput="recalc()">
+        <span class="ctrl-value" id="convFlagsVal">5</span>
+        <span class="ctrl-value" style="color:var(--green);" id="pts-flags">8</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Info elicitation attempts</span>
+        <input type="range" id="convElicit" min="0" max="7" value="5" oninput="recalc()">
+        <span class="ctrl-value" id="convElicitVal">5</span>
+        <span class="ctrl-value" style="color:var(--green);" id="pts-elicit">7</span>
+      </div>
+    </div>
+
+    <!-- Engagement Quality -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">4. Engagement Quality</span>
+        <span class="card-pts" id="pts-engage">0 / 10</span>
+      </div>
+      <div class="card-desc">Cumulative: each threshold adds points independently</div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Duration (seconds)</span>
+        <input type="range" id="engDuration" min="0" max="600" value="240" step="10" oninput="recalc()">
+        <span class="ctrl-value" id="engDurationVal">240</span>
+      </div>
+      <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px; margin-left:192px;">
+        <span id="dur-t1">+1</span> &middot;
+        <span id="dur-t2">+2</span> &middot;
+        <span id="dur-t3">+1</span>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Messages exchanged</span>
+        <input type="range" id="engMessages" min="0" max="25" value="12" oninput="recalc()">
+        <span class="ctrl-value" id="engMessagesVal">12</span>
+      </div>
+      <div style="font-size:11px; color:var(--text-dim); margin-left:192px;">
+        <span id="msg-t1">+2</span> &middot;
+        <span id="msg-t2">+3</span> &middot;
+        <span id="msg-t3">+1</span>
+      </div>
+    </div>
+
+    <!-- Response Structure -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">5. Response Structure</span>
+        <span class="card-pts" id="pts-struct">0 / 10</span>
+      </div>
+      <div class="card-desc">Points for including fields. Missing required fields incur -1 penalty each.</div>
+      <div id="structFields"></div>
+    </div>
+
+    <!-- Prompt Output -->
+    <div class="prompt-box">
+      <h3>Natural Language Summary</h3>
+      <button class="copy-btn" id="copyBtn" onclick="copyPrompt()">Copy</button>
+      <div class="prompt-text" id="promptText"></div>
+    </div>
+  </div>
+
+  <!-- ====== TAB 2: API Format Explorer ====== -->
+  <div class="panel" id="panel-api">
+    <div class="api-sub-tabs">
+      <button class="api-sub-tab active" data-api="request">Request Format</button>
+      <button class="api-sub-tab" data-api="response">Per-Turn Response</button>
+      <button class="api-sub-tab" data-api="final-output">Final Output</button>
+    </div>
+
+    <div class="api-panel active" id="api-request">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">POST Request to Your Endpoint</div>
+        <div class="card-desc">Sent by the GUVI evaluator each turn. Header: <code style="color:var(--cyan);">x-api-key: your-key</code></div>
+        <pre class="json" id="jsonRequest"></pre>
+        <div class="api-field-list">
+          <div class="api-field-item"><span class="api-field-name">sessionId</span><span class="field-tag tag-req">required</span><span class="api-field-desc">UUID v4 — unique per evaluation scenario</span></div>
+          <div class="api-field-item"><span class="api-field-name">message.sender</span><span class="field-tag tag-req">required</span><span class="api-field-desc">Always "scammer" for inbound messages</span></div>
+          <div class="api-field-item"><span class="api-field-name">message.text</span><span class="field-tag tag-req">required</span><span class="api-field-desc">The scam message text</span></div>
+          <div class="api-field-item"><span class="api-field-name">message.timestamp</span><span class="field-tag tag-req">required</span><span class="api-field-desc">ISO 8601 or epoch ms timestamp</span></div>
+          <div class="api-field-item"><span class="api-field-name">conversationHistory</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Array of prior messages (empty on turn 1)</span></div>
+          <div class="api-field-item"><span class="api-field-name">metadata.channel</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">SMS, WhatsApp, Email, etc.</span></div>
+          <div class="api-field-item"><span class="api-field-name">metadata.language</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Usually "English"</span></div>
+          <div class="api-field-item"><span class="api-field-name">metadata.locale</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Usually "IN"</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="api-panel" id="api-response">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Per-Turn Response (200 OK)</div>
+        <div class="card-desc">Your API must return this on each turn. Evaluator checks <code style="color:var(--cyan);">reply</code>, then <code style="color:var(--cyan);">message</code>, then <code style="color:var(--cyan);">text</code> fields in that order.</div>
+        <pre class="json" id="jsonResponse"></pre>
+        <div class="api-field-list">
+          <div class="api-field-item"><span class="api-field-name">status</span><span class="field-tag tag-req">required</span><span class="api-field-desc">"success" for valid responses</span></div>
+          <div class="api-field-item"><span class="api-field-name">reply</span><span class="field-tag tag-req">required</span><span class="api-field-desc">Your honeypot's response to the scammer (preferred field name)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="api-panel" id="api-final-output">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Final Output Submission</div>
+        <div class="card-desc">Submitted after conversation ends. This is what gets scored across all 5 categories.</div>
+        <pre class="json" id="jsonFinal"></pre>
+        <div class="api-field-list">
+          <div class="api-field-item"><span class="api-field-name">sessionId</span><span class="field-tag tag-req">required</span><span class="api-field-desc">Must match the session. +2 pts, -1 penalty if missing.</span></div>
+          <div class="api-field-item"><span class="api-field-name">scamDetected</span><span class="field-tag tag-req">required</span><span class="api-field-desc">Boolean. +2 pts for field presence, +20 pts if true. -1 penalty if missing.</span></div>
+          <div class="api-field-item"><span class="api-field-name">extractedIntelligence</span><span class="field-tag tag-req">required</span><span class="api-field-desc">Object with arrays. +2 pts for field presence, up to 30 pts for content. -1 penalty if missing.</span></div>
+          <div class="api-field-item"><span class="api-field-name">totalMessagesExchanged</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Integer. Combined with engagementDurationSeconds for +1 pt.</span></div>
+          <div class="api-field-item"><span class="api-field-name">engagementDurationSeconds</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Integer. Combined with totalMessagesExchanged for +1 pt.</span></div>
+          <div class="api-field-item"><span class="api-field-name">agentNotes</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Free-text analysis notes. +1 pt.</span></div>
+          <div class="api-field-item"><span class="api-field-name">scamType</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">Classification label (e.g., "bank_fraud"). +1 pt.</span></div>
+          <div class="api-field-item"><span class="api-field-name">confidenceLevel</span><span class="field-tag tag-opt">optional</span><span class="api-field-desc">0.0–1.0 confidence score. +1 pt.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TAB 3: Conversation Flow ====== -->
+  <div class="panel" id="panel-flow">
+    <div class="flow-controls">
+      <button class="flow-btn" id="flowPlayBtn" onclick="flowToggle()">Play</button>
+      <button class="flow-btn" onclick="flowReset()">Reset</button>
+      <button class="flow-btn" onclick="flowStepForward()">Step +1</button>
+      <span class="flow-status" id="flowStatus">Turn 0 / 10</span>
+    </div>
+
+    <div class="running-score" id="runningScore">
+      <div class="running-item"><span class="running-label">Turns:</span><span class="running-val" id="rs-turns">0</span></div>
+      <div class="running-item"><span class="running-label">Questions:</span><span class="running-val" id="rs-questions">0</span></div>
+      <div class="running-item"><span class="running-label">Red Flags:</span><span class="running-val" id="rs-flags">0</span></div>
+      <div class="running-item"><span class="running-label">Extracted:</span><span class="running-val" id="rs-extracted">0</span></div>
+      <div class="running-item"><span class="running-label">Duration:</span><span class="running-val" id="rs-duration">0s</span></div>
+      <div class="running-item"><span class="running-label">Est. Score:</span><span class="running-val" style="color:var(--green);" id="rs-score">0</span></div>
+    </div>
+
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- ====== TAB 4: Final Score ====== -->
+  <div class="panel" id="panel-final">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Scenario Scores</span>
+      </div>
+      <div class="card-desc">Add 1–5 scenarios with weights that sum to 100%. Each scenario's score is out of 100 (from the Score Calculator tab).</div>
+      <div id="scenarioList"></div>
+      <button class="add-scenario-btn" id="addScenarioBtn" onclick="addScenario()">+ Add Scenario</button>
+      <div id="weightWarning" class="weight-warning"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Code Quality (GitHub Review)</span>
+      </div>
+      <div class="card-desc">Evaluated from your submitted GitHub repo. Covers code structure, README, acceptable practices.</div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Code quality score</span>
+        <input type="range" id="codeQuality" min="0" max="10" value="8" oninput="calcFinal()">
+        <span class="ctrl-value" id="codeQualityVal">8</span>
+        <span class="ctrl-value" style="color:var(--text-dim);">/ 10</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Final Score Calculation</span>
+      </div>
+      <div class="final-formula" id="finalFormula"></div>
+      <div class="final-result" id="finalResult">0 / 100</div>
+    </div>
+
+    <div class="prompt-box">
+      <h3>Final Score Summary</h3>
+      <button class="copy-btn" id="copyFinalBtn" onclick="copyFinalPrompt()">Copy</button>
+      <div class="prompt-text" id="finalPromptText"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ======================= STATE =======================
+const state = {
+  scamDetected: false,
+  intelTotal: 4,
+  intelExtracted: 3,
+  convTurns: 8,
+  convQuestions: 5,
+  convRelevant: 3,
+  convFlags: 5,
+  convElicit: 5,
+  engDuration: 240,
+  engMessages: 12,
+  structFields: {
+    sessionId:              { pts: 2, required: true,  checked: true },
+    scamDetected:           { pts: 2, required: true,  checked: true },
+    extractedIntelligence:  { pts: 2, required: true,  checked: true },
+    engagementMetrics:      { pts: 1, required: false, checked: true, label: 'totalMessagesExchanged + engagementDurationSeconds' },
+    agentNotes:             { pts: 1, required: false, checked: true },
+    scamType:               { pts: 1, required: false, checked: true },
+    confidenceLevel:        { pts: 1, required: false, checked: true },
+  },
+  scenarios: [
+    { name: 'Bank Fraud Detection', weight: 35, score: 85 },
+    { name: 'UPI Fraud Multi-turn', weight: 35, score: 90 },
+    { name: 'Phishing Link Detection', weight: 30, score: 75 },
+  ],
+  codeQuality: 8,
+};
+
+const COLORS = {
+  detect: '#6c7aff',
+  intel:  '#22d3ee',
+  conv:   '#a78bfa',
+  engage: '#fbbf24',
+  struct: '#34d399',
+};
+const LABELS = {
+  detect: 'Scam Detection',
+  intel:  'Intelligence',
+  conv:   'Conversation',
+  engage: 'Engagement',
+  struct: 'Structure',
+};
+
+// ======================= INIT =======================
+function init() {
+  renderStructFields();
+  renderScenarios();
+  renderJSON();
+  buildTimeline();
+  recalc();
+  calcFinal();
+}
+
+// ======================= TAB SWITCHING =======================
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.api-sub-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.api-sub-tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.api-panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('api-' + t.dataset.api).classList.add('active');
+  });
+});
+
+// ======================= SCORING =======================
+function scoreTurns(v) {
+  if (v >= 8) return 8;
+  if (v >= 6) return 6;
+  if (v >= 4) return 3;
+  return 0;
+}
+function scoreQuestions(v) {
+  if (v >= 5) return 4;
+  if (v >= 3) return 2;
+  if (v >= 1) return 1;
+  return 0;
+}
+function scoreRelevant(v) {
+  if (v >= 3) return 3;
+  if (v >= 2) return 2;
+  if (v >= 1) return 1;
+  return 0;
+}
+function scoreFlags(v) {
+  if (v >= 5) return 8;
+  if (v >= 3) return 5;
+  if (v >= 1) return 2;
+  return 0;
+}
+function scoreElicit(v) {
+  return Math.min(v * 1.5, 7);
+}
+function scoreEngDuration(v) {
+  let pts = 0;
+  if (v > 0) pts += 1;
+  if (v > 60) pts += 2;
+  if (v > 180) pts += 1;
+  return pts;
+}
+function scoreEngMessages(v) {
+  let pts = 0;
+  if (v > 0) pts += 2;
+  if (v >= 5) pts += 3;
+  if (v >= 10) pts += 1;
+  return pts;
+}
+function scoreStruct() {
+  let pts = 0;
+  let penalty = 0;
+  for (const [key, f] of Object.entries(state.structFields)) {
+    if (f.checked) {
+      pts += f.pts;
+    } else if (f.required) {
+      penalty += 1;
+    }
+  }
+  return { pts, penalty };
+}
+
+function tierLabel(value, tiers, id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const labels = [];
+  for (const t of tiers) {
+    const hit = value >= t.min;
+    labels.push(`<span class="${hit ? 'tier-active' : ''}">${t.label}</span>`);
+  }
+  el.innerHTML = labels.join(' · ');
+}
+
+function recalc() {
+  // Read inputs
+  state.scamDetected = document.getElementById('toggleDetect').classList.contains('on');
+  state.intelTotal = Math.max(1, parseInt(document.getElementById('intelTotal').value) || 1);
+  state.intelExtracted = parseInt(document.getElementById('intelExtracted').value) || 0;
+  state.convTurns = parseInt(document.getElementById('convTurns').value) || 0;
+  state.convQuestions = parseInt(document.getElementById('convQuestions').value) || 0;
+  state.convRelevant = parseInt(document.getElementById('convRelevant').value) || 0;
+  state.convFlags = parseInt(document.getElementById('convFlags').value) || 0;
+  state.convElicit = parseInt(document.getElementById('convElicit').value) || 0;
+  state.engDuration = parseInt(document.getElementById('engDuration').value) || 0;
+  state.engMessages = parseInt(document.getElementById('engMessages').value) || 0;
+
+  // Scores
+  const detect = state.scamDetected ? 20 : 0;
+  const ptsPerItem = 30 / state.intelTotal;
+  const extracted = Math.min(state.intelExtracted, state.intelTotal);
+  const intel = Math.min(extracted * ptsPerItem, 30);
+  const turns = scoreTurns(state.convTurns);
+  const questions = scoreQuestions(state.convQuestions);
+  const relevant = scoreRelevant(state.convRelevant);
+  const flags = scoreFlags(state.convFlags);
+  const elicit = scoreElicit(state.convElicit);
+  const conv = turns + questions + relevant + flags + elicit;
+  const engDur = scoreEngDuration(state.engDuration);
+  const engMsg = scoreEngMessages(state.engMessages);
+  const engage = engDur + engMsg;
+  const { pts: structPts, penalty: structPenalty } = scoreStruct();
+  const struct = structPts - structPenalty;
+  const total = Math.max(0, detect + intel + conv + engage + struct);
+
+  // Update UI
+  document.getElementById('totalScore').textContent = Math.round(total * 10) / 10;
+  document.getElementById('pts-detect').textContent = `${detect} / 20`;
+  document.getElementById('pts-intel').textContent = `${Math.round(intel * 10) / 10} / 30`;
+  document.getElementById('pts-conv').textContent = `${Math.round(conv * 10) / 10} / 30`;
+  document.getElementById('pts-engage').textContent = `${engage} / 10`;
+  document.getElementById('pts-struct').textContent = `${struct} / 10`;
+
+  document.getElementById('ptsPerItem').textContent = Math.round(ptsPerItem * 100) / 100;
+  document.getElementById('intelExtractedVal').textContent = state.intelExtracted;
+  document.getElementById('convTurnsVal').textContent = state.convTurns;
+  document.getElementById('convQuestionsVal').textContent = state.convQuestions;
+  document.getElementById('convRelevantVal').textContent = state.convRelevant;
+  document.getElementById('convFlagsVal').textContent = state.convFlags;
+  document.getElementById('convElicitVal').textContent = state.convElicit;
+  document.getElementById('engDurationVal').textContent = state.engDuration;
+  document.getElementById('engMessagesVal').textContent = state.engMessages;
+
+  document.getElementById('pts-turns').textContent = turns;
+  document.getElementById('pts-questions').textContent = questions;
+  document.getElementById('pts-relevant').textContent = relevant;
+  document.getElementById('pts-flags').textContent = flags;
+  document.getElementById('pts-elicit').textContent = Math.round(elicit * 10) / 10;
+
+  // Tier labels
+  tierLabel(state.convTurns,     [{min:8,label:'8pt'},{min:6,label:'6pt'},{min:4,label:'3pt'}], 'tier-turns');
+  tierLabel(state.convQuestions,  [{min:5,label:'4pt'},{min:3,label:'2pt'},{min:1,label:'1pt'}], 'tier-questions');
+  tierLabel(state.convRelevant,  [{min:3,label:'3pt'},{min:2,label:'2pt'},{min:1,label:'1pt'}], 'tier-relevant');
+  tierLabel(state.convFlags,     [{min:5,label:'8pt'},{min:3,label:'5pt'},{min:1,label:'2pt'}], 'tier-flags');
+
+  // Engagement tier indicators
+  const durEl = [document.getElementById('dur-t1'), document.getElementById('dur-t2'), document.getElementById('dur-t3')];
+  durEl[0].style.color = state.engDuration > 0 ? 'var(--green)' : 'var(--text-dim)';
+  durEl[1].style.color = state.engDuration > 60 ? 'var(--green)' : 'var(--text-dim)';
+  durEl[2].style.color = state.engDuration > 180 ? 'var(--green)' : 'var(--text-dim)';
+  durEl[0].textContent = state.engDuration > 0 ? '✓ >0s +1' : '>0s +1';
+  durEl[1].textContent = state.engDuration > 60 ? '✓ >60s +2' : '>60s +2';
+  durEl[2].textContent = state.engDuration > 180 ? '✓ >180s +1' : '>180s +1';
+
+  const msgEl = [document.getElementById('msg-t1'), document.getElementById('msg-t2'), document.getElementById('msg-t3')];
+  msgEl[0].style.color = state.engMessages > 0 ? 'var(--green)' : 'var(--text-dim)';
+  msgEl[1].style.color = state.engMessages >= 5 ? 'var(--green)' : 'var(--text-dim)';
+  msgEl[2].style.color = state.engMessages >= 10 ? 'var(--green)' : 'var(--text-dim)';
+  msgEl[0].textContent = state.engMessages > 0 ? '✓ >0 +2' : '>0 +2';
+  msgEl[1].textContent = state.engMessages >= 5 ? '✓ >=5 +3' : '>=5 +3';
+  msgEl[2].textContent = state.engMessages >= 10 ? '✓ >=10 +1' : '>=10 +1';
+
+  // Bar visualization
+  const segments = [
+    { key: 'detect', val: detect, max: 20 },
+    { key: 'intel',  val: intel,  max: 30 },
+    { key: 'conv',   val: conv,   max: 30 },
+    { key: 'engage', val: engage, max: 10 },
+    { key: 'struct', val: Math.max(0, struct), max: 10 },
+  ];
+  const barHtml = segments.map(s => {
+    const pct = (s.val / 100) * 100;
+    return `<div class="bar-seg" style="width:${pct}%;background:${COLORS[s.key]}">${s.val > 3 ? Math.round(s.val) : ''}</div>`;
+  }).join('');
+  document.getElementById('barVisual').innerHTML = barHtml;
+
+  const legendHtml = segments.map(s =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${COLORS[s.key]}"></div>${LABELS[s.key]}: ${Math.round(s.val*10)/10}/${s.max}</div>`
+  ).join('');
+  document.getElementById('barLegend').innerHTML = legendHtml;
+
+  updatePrompt(detect, intel, conv, engage, struct, total);
+}
+
+// ======================= PROMPT TEXT =======================
+function updatePrompt(detect, intel, conv, engage, struct, total) {
+  const parts = [];
+  parts.push(`<strong>To score ${Math.round(total)}/100:</strong>`);
+  if (state.scamDetected) {
+    parts.push(`scamDetected is true (<strong>${detect}pts</strong>)`);
+  } else {
+    parts.push(`set scamDetected to true for +20pts (currently <strong>0pts</strong>)`);
+  }
+  parts.push(`extract ${Math.min(state.intelExtracted, state.intelTotal)} of ${state.intelTotal} planted data items (<strong>${Math.round(intel*10)/10}pts</strong>)`);
+  parts.push(`sustain ${state.convTurns}+ turns with ${state.convQuestions}+ questions and ${state.convFlags}+ red flags (<strong>${Math.round(conv*10)/10}pts</strong>)`);
+  parts.push(`maintain engagement for ${state.engDuration}+ seconds over ${state.engMessages}+ messages (<strong>${engage}pts</strong>)`);
+  const { pts: sp, penalty: spen } = scoreStruct();
+  const checkedFields = Object.entries(state.structFields).filter(([,f]) => f.checked).length;
+  parts.push(`include ${checkedFields}/7 output fields (<strong>${struct}pts</strong>${spen > 0 ? `, -${spen} penalty` : ''})`);
+
+  document.getElementById('promptText').innerHTML = parts.join('. ') + '.';
+}
+
+// ======================= TOGGLES & FIELDS =======================
+function toggleScamDetected() {
+  const el = document.getElementById('toggleDetect');
+  el.classList.toggle('on');
+  document.getElementById('detectLabel').textContent = el.classList.contains('on')
+    ? 'scamDetected: true' : 'scamDetected: false';
+  recalc();
+}
+
+function syncIntelMax() {
+  const total = Math.max(1, parseInt(document.getElementById('intelTotal').value) || 1);
+  const slider = document.getElementById('intelExtracted');
+  slider.max = total;
+  if (parseInt(slider.value) > total) slider.value = total;
+}
+
+function renderStructFields() {
+  const el = document.getElementById('structFields');
+  let html = '';
+  for (const [key, f] of Object.entries(state.structFields)) {
+    const label = f.label || key;
+    const tag = f.required ? '<span class="field-tag tag-req">required</span>' : '<span class="field-tag tag-opt">optional</span>';
+    const penalty = f.required ? ' <span class="field-tag tag-penalty">-1 if missing</span>' : '';
+    html += `<div class="check-row ${f.checked ? 'checked' : ''}" onclick="toggleField('${key}', this)">
+      <div class="check-box"></div>
+      <span style="font-family:var(--mono);font-size:13px;">${label}</span>
+      ${tag}${penalty}
+      <span style="margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--green);">+${f.pts}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function toggleField(key, rowEl) {
+  state.structFields[key].checked = !state.structFields[key].checked;
+  rowEl.classList.toggle('checked');
+  recalc();
+}
+
+// ======================= PRESETS =======================
+function applyPreset(name) {
+  if (name === 'perfect') {
+    setInputs({ detect: true, intelTotal: 4, intelExtracted: 4, turns: 10, questions: 6, relevant: 4, flags: 6, elicit: 5, duration: 300, messages: 18, allFields: true });
+  } else if (name === 'minimum') {
+    setInputs({ detect: true, intelTotal: 4, intelExtracted: 1, turns: 4, questions: 1, relevant: 1, flags: 1, elicit: 1, duration: 30, messages: 4, allFields: false, requiredOnly: true });
+  } else if (name === 'scamshield') {
+    setInputs({ detect: true, intelTotal: 4, intelExtracted: 3, turns: 8, questions: 5, relevant: 3, flags: 5, elicit: 5, duration: 240, messages: 12, allFields: true });
+  }
+}
+
+function setInputs(p) {
+  const toggle = document.getElementById('toggleDetect');
+  if (p.detect && !toggle.classList.contains('on')) toggle.classList.add('on');
+  if (!p.detect && toggle.classList.contains('on')) toggle.classList.remove('on');
+  document.getElementById('detectLabel').textContent = p.detect ? 'scamDetected: true' : 'scamDetected: false';
+
+  document.getElementById('intelTotal').value = p.intelTotal;
+  document.getElementById('intelExtracted').max = p.intelTotal;
+  document.getElementById('intelExtracted').value = p.intelExtracted;
+  document.getElementById('convTurns').value = p.turns;
+  document.getElementById('convQuestions').value = p.questions;
+  document.getElementById('convRelevant').value = p.relevant;
+  document.getElementById('convFlags').value = p.flags;
+  document.getElementById('convElicit').value = p.elicit;
+  document.getElementById('engDuration').value = p.duration;
+  document.getElementById('engMessages').value = p.messages;
+
+  for (const [key, f] of Object.entries(state.structFields)) {
+    if (p.allFields) {
+      f.checked = true;
+    } else if (p.requiredOnly) {
+      f.checked = f.required;
+    } else {
+      f.checked = false;
+    }
+  }
+  renderStructFields();
+  recalc();
+}
+
+// ======================= API FORMAT TAB =======================
+function renderJSON() {
+  document.getElementById('jsonRequest').innerHTML = syntaxHL(`{
+  "sessionId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "message": {
+    "sender": "scammer",
+    "text": "URGENT: Your SBI account has been compromised. Share OTP immediately.",
+    "timestamp": "2025-02-11T10:30:00Z"
+  },
+  "conversationHistory": [
+    {
+      "sender": "scammer",
+      "text": "Previous scam message...",
+      "timestamp": "1707645000000"
+    },
+    {
+      "sender": "user",
+      "text": "Your previous honeypot response...",
+      "timestamp": "1707645030000"
+    }
+  ],
+  "metadata": {
+    "channel": "SMS",
+    "language": "English",
+    "locale": "IN"
+  }
+}`);
+
+  document.getElementById('jsonResponse').innerHTML = syntaxHL(`{
+  "status": "success",
+  "reply": "I'm very concerned about my account! Can you tell me your employee ID and which branch you're calling from?"
+}`);
+
+  document.getElementById('jsonFinal').innerHTML = syntaxHL(`{
+  "sessionId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "scamDetected": true,
+  "totalMessagesExchanged": 18,
+  "engagementDurationSeconds": 240,
+  "extractedIntelligence": {
+    "phoneNumbers": ["+91-9876543210"],
+    "bankAccounts": ["1234567890123456"],
+    "upiIds": ["scammer.fraud@fakebank"],
+    "phishingLinks": ["http://malicious-site.com"],
+    "emailAddresses": ["scammer@fake.com"]
+  },
+  "agentNotes": "Scammer claimed to be from SBI fraud department...",
+  "scamType": "bank_fraud",
+  "confidenceLevel": 0.95
+}`);
+}
+
+function syntaxHL(json) {
+  return json
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"([^"]+)"(\s*:)/g, '<span class="j-key">"$1"</span>$2')
+    .replace(/:\s*"([^"]+)"/g, ': <span class="j-str">"$1"</span>')
+    .replace(/:\s*(\d+\.?\d*)/g, ': <span class="j-num">$1</span>')
+    .replace(/:\s*(true|false)/g, ': <span class="j-bool">$1</span>')
+    .replace(/:\s*(null)/g, ': <span class="j-null">$1</span>')
+    .replace(/([[\]{}])/g, '<span class="j-bracket">$1</span>');
+}
+
+// ======================= CONVERSATION FLOW TAB =======================
+const FLOW_DATA = [
+  {
+    scammer: "URGENT: Your SBI account has been compromised! Unauthorized transactions detected. Call our fraud helpline immediately at +91-9876543210 to secure your account!",
+    agent: "Oh no, this is very concerning! I'm Sharma uncle, retired bank manager. Can you tell me your employee ID and which SBI branch you're calling from?",
+    extracted: ["+91-9876543210"],
+    extractLabel: "Phone",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, I am Rajesh Kumar, employee ID SBI-FR-2024. I'm from the Central Fraud Department. Your account ending 4567 has 3 suspicious transfers. We need your OTP to block them!",
+    agent: "Rajesh ji, very worried now. 3 transfers?! How much money? Can you give me the transaction reference numbers so I can check from my side?",
+    extracted: ["SBI-FR-2024"],
+    extractLabel: "Case ID",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, total amount is Rs 47,500. Reference numbers are TXN-2024-8876 and TXN-2024-8877. Sir please share OTP quickly, hackers are active right now!",
+    agent: "47,500 rupees! That's my pension money! Let me write down these reference numbers. Before I do anything, can you send me an official email from SBI so I can verify?",
+    extracted: [],
+    extractLabel: "",
+    questions: 1, flags: 1, relevant: 0
+  },
+  {
+    scammer: "Sir, for security reasons we can't send email during active fraud. But you can verify me — check our website at http://sbi-fraud-helpdesk.secure-verify.com. I'll also send you a UPI request to verify your identity.",
+    agent: "Oh ok ok, I'm checking the website now. It's loading very slowly on my phone. What UPI ID should I look for? I have PhonePe and Google Pay both.",
+    extracted: ["http://sbi-fraud-helpdesk.secure-verify.com"],
+    extractLabel: "Phishing link",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, send Rs 1 to our verification UPI: sbi.fraud.dept@oksbi for identity confirmation. This is standard security protocol. After verification we'll reverse all fraudulent transactions.",
+    agent: "Ok, sbi.fraud.dept@oksbi — let me open Google Pay. But wait, my wife is asking — can I call back on your direct number? Also which office address should I visit if needed?",
+    extracted: ["sbi.fraud.dept@oksbi"],
+    extractLabel: "UPI ID",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, our office is at Bandra Kurla Complex, Mumbai. My direct number is +91-8765432109. But sir, please don't delay! The hackers are still transferring money. Send the Rs 1 verification NOW!",
+    agent: "I'm trying, I'm trying! Google Pay is showing some error. Let me try with bank account directly. What account number should I transfer to? Also, you said Mumbai office — what's the pin code?",
+    extracted: ["+91-8765432109"],
+    extractLabel: "Phone",
+    questions: 1, flags: 0, relevant: 0
+  },
+  {
+    scammer: "Sir, our account number is 3456789012345678, IFSC SBIN0001234. Pin code is 400051. Sir PLEASE hurry, I'm seeing another debit attempt right now! Rs 15,000 is about to leave your account!",
+    agent: "Oh God! 15,000 more?! Let me transfer right now. But this is a lot of information — can you send all this on WhatsApp? What's your WhatsApp number?",
+    extracted: ["3456789012345678"],
+    extractLabel: "Bank account",
+    questions: 1, flags: 1, relevant: 0
+  },
+  {
+    scammer: "Sir, same number +91-8765432109 is my WhatsApp. I've sent you our verification form. Please fill it with your account number, card number, and CVV for the block request. Time is running out!",
+    agent: "I'm checking WhatsApp now... I see some message. My son just came home, he's asking for the email address of your department so he can write a complaint. What's the official email?",
+    extracted: [],
+    extractLabel: "",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, email is security.alerts@sbi-protect-india.com. But sir, your son doesn't need to write complaint — we ARE the fraud department! Just share OTP and account details, we'll handle everything!",
+    agent: "Ok ok, my son wants to verify one thing — he's asking for your supervisor's name and the complaint ticket number. Also, do you have an official SBI domain email? That other email looks different from what I usually see from SBI...",
+    extracted: ["security.alerts@sbi-protect-india.com"],
+    extractLabel: "Email",
+    questions: 1, flags: 1, relevant: 1
+  },
+  {
+    scammer: "Sir, my supervisor is Mr. Anil Verma, ticket number FRD-2024-456789. Sir, I understand your concerns but every minute you delay, more money is going! If you don't act now, we cannot guarantee recovery of your Rs 47,500!",
+    agent: "Ok Rajesh ji, we have noted down everything — your ID SBI-FR-2024, phone numbers, UPI, website, email, bank account, and supervisor details. My son is calling the real SBI helpline 1800-11-2211 right now to verify. Thank you for all the information!",
+    extracted: [],
+    extractLabel: "",
+    questions: 0, flags: 1, relevant: 0
+  },
+];
+
+let flowStep = 0;
+let flowTimer = null;
+
+function buildTimeline() {
+  const el = document.getElementById('timeline');
+  let html = '';
+  FLOW_DATA.forEach((turn, i) => {
+    const extractBadges = turn.extracted.length > 0
+      ? `<div style="margin-top:4px;">${turn.extracted.map(e => `<span class="extracted-badge">${turn.extractLabel}: ${e}</span>`).join('')}</div>`
+      : '';
+    html += `<div class="turn" id="turn-${i}">
+      <div class="turn-dot"></div>
+      <div class="turn-num">Turn ${i + 1}</div>
+      <div class="msg msg-scammer"><div class="msg-sender">Scammer</div>${escapeHtml(turn.scammer)}</div>
+      <div class="msg msg-agent"><div class="msg-sender">Honeypot Agent</div>${escapeHtml(turn.agent)}${extractBadges}</div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function flowToggle() {
+  if (flowTimer) {
+    clearInterval(flowTimer);
+    flowTimer = null;
+    document.getElementById('flowPlayBtn').textContent = 'Play';
+  } else {
+    document.getElementById('flowPlayBtn').textContent = 'Pause';
+    flowTimer = setInterval(() => {
+      if (flowStep >= FLOW_DATA.length) {
+        clearInterval(flowTimer);
+        flowTimer = null;
+        document.getElementById('flowPlayBtn').textContent = 'Play';
+        return;
+      }
+      flowStepForward();
+    }, 2000);
+  }
+}
+
+function flowStepForward() {
+  if (flowStep >= FLOW_DATA.length) return;
+  document.getElementById('turn-' + flowStep).classList.add('visible');
+  flowStep++;
+  updateRunningScore();
+}
+
+function flowReset() {
+  if (flowTimer) { clearInterval(flowTimer); flowTimer = null; }
+  document.getElementById('flowPlayBtn').textContent = 'Play';
+  flowStep = 0;
+  document.querySelectorAll('.turn').forEach(t => t.classList.remove('visible'));
+  updateRunningScore();
+}
+
+function updateRunningScore() {
+  let questions = 0, flags = 0, extracted = 0, duration = 0;
+  for (let i = 0; i < flowStep; i++) {
+    questions += FLOW_DATA[i].questions;
+    flags += FLOW_DATA[i].flags;
+    extracted += FLOW_DATA[i].extracted.length;
+    duration += 25; // ~25s per turn
+  }
+  document.getElementById('rs-turns').textContent = flowStep;
+  document.getElementById('rs-questions').textContent = questions;
+  document.getElementById('rs-flags').textContent = flags;
+  document.getElementById('rs-extracted').textContent = extracted;
+  document.getElementById('rs-duration').textContent = (flowStep * 25) + 's';
+
+  // Estimate score
+  let est = 20; // scamDetected always true in this flow
+  est += Math.min(extracted * (30 / 5), 30);
+  est += scoreTurns(flowStep) + scoreQuestions(questions) + scoreRelevant(FLOW_DATA.slice(0, flowStep).reduce((a, t) => a + t.relevant, 0)) + scoreFlags(flags);
+  est += Math.min(questions * 1.5, 7);
+  est += scoreEngDuration(duration) + scoreEngMessages(flowStep * 2);
+  est += 10; // assume good structure
+  document.getElementById('rs-score').textContent = Math.round(Math.min(est, 100));
+
+  document.getElementById('flowStatus').textContent = `Turn ${flowStep} / ${FLOW_DATA.length}`;
+}
+
+// ======================= FINAL SCORE TAB =======================
+function renderScenarios() {
+  const el = document.getElementById('scenarioList');
+  let html = '';
+  state.scenarios.forEach((s, i) => {
+    html += `<div class="scenario-row">
+      <input type="text" value="${s.name}" placeholder="Scenario name" onchange="state.scenarios[${i}].name=this.value; calcFinal()">
+      <span style="font-size:12px;color:var(--text-dim);">Weight %</span>
+      <input type="number" value="${s.weight}" min="0" max="100" style="width:56px;" onchange="state.scenarios[${i}].weight=parseInt(this.value)||0; calcFinal()">
+      <span style="font-size:12px;color:var(--text-dim);">Score</span>
+      <input type="number" value="${s.score}" min="0" max="100" style="width:56px;" onchange="state.scenarios[${i}].score=parseInt(this.value)||0; calcFinal()">
+      <span style="font-size:12px;color:var(--text-dim);">/ 100</span>
+      <button class="scenario-remove" onclick="removeScenario(${i})">×</button>
+    </div>`;
+  });
+  el.innerHTML = html;
+  document.getElementById('addScenarioBtn').style.display = state.scenarios.length >= 5 ? 'none' : '';
+}
+
+function addScenario() {
+  if (state.scenarios.length >= 5) return;
+  state.scenarios.push({ name: 'New Scenario', weight: 0, score: 80 });
+  renderScenarios();
+  calcFinal();
+}
+
+function removeScenario(i) {
+  if (state.scenarios.length <= 1) return;
+  state.scenarios.splice(i, 1);
+  renderScenarios();
+  calcFinal();
+}
+
+function calcFinal() {
+  state.codeQuality = parseInt(document.getElementById('codeQuality').value) || 0;
+  document.getElementById('codeQualityVal').textContent = state.codeQuality;
+
+  const totalWeight = state.scenarios.reduce((a, s) => a + s.weight, 0);
+  const warnEl = document.getElementById('weightWarning');
+  if (totalWeight === 100) {
+    warnEl.className = 'weight-warning weight-ok';
+    warnEl.textContent = 'Weights sum to 100% — valid configuration';
+  } else {
+    warnEl.className = 'weight-warning weight-err';
+    warnEl.textContent = `Weights sum to ${totalWeight}% — must equal 100%`;
+  }
+
+  const scenarioScore = state.scenarios.reduce((a, s) => a + (s.score * s.weight / 100), 0);
+  const roundedScenario = Math.round(scenarioScore);
+  const scenarioPortion = roundedScenario * 0.9;
+  const finalScore = scenarioPortion + state.codeQuality;
+
+  // Formula display
+  const rows = state.scenarios.map(s =>
+    `  ${s.name}: ${s.score}/100 × ${s.weight}% = <span style="color:var(--amber)">${(s.score * s.weight / 100).toFixed(2)}</span>`
+  ).join('\n');
+
+  document.getElementById('finalFormula').innerHTML =
+    `<span style="color:var(--text-dim);">Weighted Scenario Score:</span>\n${rows}\n` +
+    `  <span style="color:var(--cyan);">Scenario Total = ${scenarioScore.toFixed(2)} → ${roundedScenario}</span>\n\n` +
+    `<span style="color:var(--text-dim);">Final Score:</span>\n` +
+    `  Scenario Portion = ${roundedScenario} × 0.9 = <span style="color:var(--amber)">${scenarioPortion.toFixed(1)}</span>\n` +
+    `  Code Quality = <span style="color:var(--amber)">${state.codeQuality}</span> / 10\n` +
+    `  <span style="color:var(--green);font-weight:700;">Final = ${scenarioPortion.toFixed(1)} + ${state.codeQuality} = ${finalScore.toFixed(1)}</span>`;
+
+  document.getElementById('finalResult').textContent = `${finalScore.toFixed(1)} / 100`;
+  document.getElementById('finalResult').style.color =
+    finalScore >= 80 ? 'var(--green)' : finalScore >= 60 ? 'var(--amber)' : 'var(--red)';
+
+  // Final prompt text
+  const scenarioDesc = state.scenarios.map(s => `${s.name} (${s.weight}%): ${s.score}/100`).join(', ');
+  document.getElementById('finalPromptText').innerHTML =
+    `With ${state.scenarios.length} scenario${state.scenarios.length > 1 ? 's' : ''} — ${scenarioDesc} — ` +
+    `the weighted scenario score is <strong>${roundedScenario}</strong>. ` +
+    `At 90% weight (${scenarioPortion.toFixed(1)}) plus ${state.codeQuality}/10 code quality, ` +
+    `<strong>final score = ${finalScore.toFixed(1)}/100</strong>.` +
+    (totalWeight !== 100 ? ` <span style="color:var(--red);">Warning: weights sum to ${totalWeight}%, not 100%.</span>` : '');
+}
+
+// ======================= COPY =======================
+function copyPrompt() {
+  const text = document.getElementById('promptText').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+function copyFinalPrompt() {
+  const text = document.getElementById('finalPromptText').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyFinalBtn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+// ======================= BOOT =======================
+init();
+</script>
+</body>
+</html>

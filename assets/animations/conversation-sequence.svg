@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <style>
+      .bg { fill: #1a1a2e; }
+      .title { font: bold 18px 'Segoe UI', system-ui, sans-serif; fill: #e0e0ff; text-anchor: middle; }
+
+      /* ── Actors ── */
+      .actor-bg-scam    { fill: #2d1520; stroke: #e53935; stroke-width: 2; rx: 12; }
+      .actor-bg-honey   { fill: #152d20; stroke: #43a047; stroke-width: 2; rx: 12; }
+      .actor-icon        { font: 28px 'Segoe UI', system-ui, sans-serif; text-anchor: middle; }
+      .actor-label       { font: bold 13px 'Segoe UI', system-ui, sans-serif; fill: #fff; text-anchor: middle; }
+      .actor-sub         { font: 11px 'Segoe UI', system-ui, sans-serif; fill: #aaa; text-anchor: middle; }
+
+      /* ── Lifelines ── */
+      .lifeline { stroke: #333; stroke-width: 1; stroke-dasharray: 6 4; }
+
+      /* ── Message bubbles ── */
+      .bubble-scam  { fill: #3d1a24; stroke: #e53935; stroke-width: 1.5; rx: 10; }
+      .bubble-honey { fill: #1a3d24; stroke: #43a047; stroke-width: 1.5; rx: 10; }
+      .bubble-text  { font: 11px 'Segoe UI', system-ui, sans-serif; fill: #ddd; }
+      .bubble-text-bold { font: bold 11px 'Segoe UI', system-ui, sans-serif; fill: #fff; }
+
+      /* ── Evidence callouts ── */
+      .evidence-box  { fill: #2d2d1a; stroke: #ffd740; stroke-width: 1.5; rx: 6; }
+      .evidence-text { font: bold 10px 'Segoe UI', system-ui, sans-serif; fill: #ffd740; text-anchor: middle; }
+      .evidence-icon { font: 14px 'Segoe UI', system-ui, sans-serif; text-anchor: middle; }
+
+      /* ── Message arrows ── */
+      .msg-arrow {
+        stroke-width: 1.5;
+        fill: none;
+        marker-end: url(#msg-arrowhead);
+      }
+      .arrow-scam  { stroke: #e53935; }
+      .arrow-honey { stroke: #43a047; }
+
+      /* ── Animation: fade in + slide up ── */
+      .msg-1 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 0s; }
+      .msg-2 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 2s; }
+      .msg-3 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 4.5s; }
+      .msg-4 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 6.5s; }
+      .msg-5 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 9s; }
+      .msg-6 { opacity: 0; animation: fadeSlide 16s ease-out infinite; animation-delay: 11s; }
+
+      .ev-1 { opacity: 0; animation: evidencePop 16s ease-out infinite; animation-delay: 7.5s; }
+      .ev-2 { opacity: 0; animation: evidencePop 16s ease-out infinite; animation-delay: 12s; }
+
+      @keyframes fadeSlide {
+        0%   { opacity: 0; transform: translateY(8px); }
+        2%   { opacity: 1; transform: translateY(0); }
+        88%  { opacity: 1; transform: translateY(0); }
+        94%  { opacity: 0; transform: translateY(0); }
+        100% { opacity: 0; }
+      }
+
+      @keyframes evidencePop {
+        0%   { opacity: 0; transform: scale(0.7); }
+        1.5% { opacity: 1; transform: scale(1.05); }
+        3%   { opacity: 1; transform: scale(1); }
+        85%  { opacity: 1; transform: scale(1); }
+        92%  { opacity: 0; transform: scale(0.9); }
+        100% { opacity: 0; }
+      }
+
+      /* ── Turn indicator ── */
+      .turn-label { font: 10px 'Segoe UI', system-ui, sans-serif; fill: #555; text-anchor: middle; }
+    </style>
+
+    <marker id="msg-arrowhead" viewBox="0 0 10 7" refX="10" refY="3.5"
+            markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#888" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="800" height="600" />
+
+  <!-- Title -->
+  <text class="title" x="400" y="35">Scammer vs Honeypot Conversation Flow</text>
+
+  <!-- ═══ ACTOR HEADERS ═══ -->
+  <!-- Scammer (left) -->
+  <rect class="actor-bg-scam" x="95" y="50" width="130" height="65" />
+  <text class="actor-icon" x="160" y="82">&#x1F4F1;</text>
+  <text class="actor-label" x="160" y="100">Scammer</text>
+
+  <!-- Honeypot (right) -->
+  <rect class="actor-bg-honey" x="555" y="50" width="170" height="65" />
+  <text class="actor-icon" x="640" y="82">&#x1F9D3;</text>
+  <text class="actor-label" x="640" y="100">Sharma Uncle</text>
+  <text class="actor-sub" x="640" y="112" font-size="9">(Honeypot Persona)</text>
+
+  <!-- ═══ LIFELINES ═══ -->
+  <line class="lifeline" x1="160" y1="120" x2="160" y2="570" />
+  <line class="lifeline" x1="640" y1="120" x2="640" y2="570" />
+
+  <!-- Center evidence column -->
+  <line class="lifeline" x1="400" y1="120" x2="400" y2="570" style="stroke: #3a3a20;" />
+
+  <!-- ═══ MESSAGE 1: Scammer → Honeypot ═══ -->
+  <g class="msg-1">
+    <text class="turn-label" x="400" y="148">Turn 1</text>
+    <line class="msg-arrow arrow-scam" x1="200" y1="155" x2="595" y2="155" />
+    <rect class="bubble-scam" x="200" y="140" width="340" height="35" />
+    <text class="bubble-text" x="215" y="158">"Sir, this is SBI Bank. Your KYC has expired.</text>
+    <text class="bubble-text" x="215" y="170">Please update immediately or account will be blocked."</text>
+  </g>
+
+  <!-- ═══ MESSAGE 2: Honeypot → Scammer ═══ -->
+  <g class="msg-2">
+    <line class="msg-arrow arrow-honey" x1="595" y1="205" x2="200" y2="205" />
+    <rect class="bubble-honey" x="245" y="190" width="350" height="35" />
+    <text class="bubble-text" x="260" y="208">"Arey beta, haan mera KYC! Bahut tension ho gaya.</text>
+    <text class="bubble-text" x="260" y="220">Batao kya karna hai? Main abhi kar deta hoon."</text>
+  </g>
+
+  <!-- ═══ MESSAGE 3: Scammer → Honeypot ═══ -->
+  <g class="msg-3">
+    <text class="turn-label" x="400" y="258">Turn 2</text>
+    <line class="msg-arrow arrow-scam" x1="200" y1="265" x2="595" y2="265" />
+    <rect class="bubble-scam" x="200" y="250" width="380" height="35" />
+    <text class="bubble-text" x="215" y="268">"Sir, please download this app and share your</text>
+    <text class="bubble-text" x="215" y="280">Aadhaar number. Send to whatsapp 9876543210."</text>
+  </g>
+
+  <!-- ═══ MESSAGE 4: Honeypot → Scammer ═══ -->
+  <g class="msg-4">
+    <line class="msg-arrow arrow-honey" x1="595" y1="315" x2="200" y2="315" />
+    <rect class="bubble-honey" x="230" y="300" width="365" height="35" />
+    <text class="bubble-text" x="245" y="318">"Haan haan, abhi Aadhaar dhoondh raha hoon almari mein.</text>
+    <text class="bubble-text" x="245" y="330">Woh number pe WhatsApp karoon? 9876543210?"</text>
+  </g>
+
+  <!-- ═══ EVIDENCE CALLOUT 1 ═══ -->
+  <g class="ev-1">
+    <rect class="evidence-box" x="330" y="345" width="140" height="30" />
+    <text class="evidence-icon" x="350" y="365">&#x26A0;</text>
+    <text class="evidence-text" x="408" y="365">Phone # detected!</text>
+  </g>
+
+  <!-- ═══ MESSAGE 5: Scammer → Honeypot ═══ -->
+  <g class="msg-5">
+    <text class="turn-label" x="400" y="398">Turn 3</text>
+    <line class="msg-arrow arrow-scam" x1="200" y1="405" x2="595" y2="405" />
+    <rect class="bubble-scam" x="200" y="390" width="370" height="35" />
+    <text class="bubble-text" x="215" y="408">"Sir, also send payment of Rs 499 for verification to</text>
+    <text class="bubble-text" x="215" y="420">UPI: kycverify@oksbi. This is mandatory."</text>
+  </g>
+
+  <!-- ═══ MESSAGE 6: Honeypot → Scammer ═══ -->
+  <g class="msg-6">
+    <line class="msg-arrow arrow-honey" x1="595" y1="455" x2="200" y2="455" />
+    <rect class="bubble-honey" x="240" y="440" width="355" height="35" />
+    <text class="bubble-text" x="255" y="458">"499 rupaye? Theek hai beta, mera phone mein GPay hai.</text>
+    <text class="bubble-text" x="255" y="470">kycverify@oksbi pe bhejoon? Ek minute..."</text>
+  </g>
+
+  <!-- ═══ EVIDENCE CALLOUT 2 ═══ -->
+  <g class="ev-2">
+    <rect class="evidence-box" x="338" y="482" width="124" height="30" />
+    <text class="evidence-icon" x="356" y="502">&#x26A0;</text>
+    <text class="evidence-text" x="408" y="502">UPI ID detected!</text>
+  </g>
+
+  <!-- ═══ Bottom summary bar ═══ -->
+  <rect x="120" y="530" width="560" height="40" rx="8" fill="#16162a" stroke="#333" stroke-width="1" />
+  <text class="bubble-text" x="140" y="548" fill="#e53935">&#x25CF;</text>
+  <text class="bubble-text" x="155" y="548" fill="#aaa">Scammer messages</text>
+  <text class="bubble-text" x="310" y="548" fill="#43a047">&#x25CF;</text>
+  <text class="bubble-text" x="325" y="548" fill="#aaa">Honeypot responses</text>
+  <text class="bubble-text" x="490" y="548" fill="#ffd740">&#x25CF;</text>
+  <text class="bubble-text" x="505" y="548" fill="#aaa">Evidence extracted</text>
+</svg>
