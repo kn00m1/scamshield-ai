@@ -1,0 +1,10 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+fileWatcherType = "none"
+enableCORS = false
+enableXsrfProtection = true
+
+[theme]
+primaryColor = "#FF4B4B"

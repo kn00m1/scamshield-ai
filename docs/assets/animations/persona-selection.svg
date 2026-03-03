@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580">
+  <defs>
+    <style>
+      .bg { fill: #1a1a2e; }
+      .title { font: bold 18px 'Segoe UI', system-ui, sans-serif; fill: #e0e0ff; text-anchor: middle; }
+
+      /* ── Node styles ── */
+      .node-box {
+        stroke-width: 2;
+        rx: 10;
+      }
+      .node-root    { fill: #2d1b40; stroke: #b388ff; }
+      .node-scam    { fill: #1b2d40; stroke: #40c4ff; }
+      .node-lang    { fill: #2d2d1b; stroke: #ffd740; }
+      .node-persona { fill: #1b3d24; stroke: #69f0ae; }
+
+      .node-label {
+        font: bold 12px 'Segoe UI', system-ui, sans-serif;
+        fill: #fff;
+        text-anchor: middle;
+      }
+      .node-sub {
+        font: 10px 'Segoe UI', system-ui, sans-serif;
+        fill: #bbb;
+        text-anchor: middle;
+      }
+      .node-icon {
+        font: 18px 'Segoe UI', system-ui, sans-serif;
+        text-anchor: middle;
+      }
+
+      /* ── Connector lines ── */
+      .conn {
+        fill: none;
+        stroke: #444;
+        stroke-width: 1.5;
+        marker-end: url(#tree-arrow);
+      }
+
+      /* ── Animated path highlight (traces the decision) ── */
+      .path-trace {
+        fill: none;
+        stroke-width: 3;
+        opacity: 0;
+        stroke-dasharray: 500;
+        stroke-dashoffset: 500;
+      }
+      /* Path 1: Root → KYC_BANKING */
+      .pt-1 { stroke: #40c4ff; animation: traceDown1 12s ease-in-out infinite; }
+      /* Path 2: KYC_BANKING → English */
+      .pt-2 { stroke: #ffd740; animation: traceDown2 12s ease-in-out infinite; }
+      /* Path 3: English → Sharma Uncle */
+      .pt-3 { stroke: #69f0ae; animation: traceDown3 12s ease-in-out infinite; }
+
+      @keyframes traceDown1 {
+        0%      { opacity: 0; stroke-dashoffset: 150; }
+        5%      { opacity: 0.9; }
+        18%     { stroke-dashoffset: 0; opacity: 0.9; }
+        75%     { opacity: 0.5; stroke-dashoffset: 0; }
+        85%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes traceDown2 {
+        0%,18%  { opacity: 0; stroke-dashoffset: 150; }
+        23%     { opacity: 0.9; }
+        38%     { stroke-dashoffset: 0; opacity: 0.9; }
+        75%     { opacity: 0.5; stroke-dashoffset: 0; }
+        85%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes traceDown3 {
+        0%,38%  { opacity: 0; stroke-dashoffset: 150; }
+        43%     { opacity: 0.9; }
+        58%     { stroke-dashoffset: 0; opacity: 0.9; }
+        75%     { opacity: 0.5; stroke-dashoffset: 0; }
+        85%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+
+      /* ── Node glow on activation ── */
+      .glow-root    { animation: glowNode1 12s ease-in-out infinite; }
+      .glow-scam    { animation: glowNode2 12s ease-in-out infinite; }
+      .glow-lang    { animation: glowNode3 12s ease-in-out infinite; }
+      .glow-persona { animation: glowNode4 12s ease-in-out infinite; }
+
+      @keyframes glowNode1 {
+        0%   { filter: none; }
+        3%   { filter: drop-shadow(0 0 10px #b388ff); }
+        15%  { filter: drop-shadow(0 0 10px #b388ff); }
+        20%  { filter: none; }
+        100% { filter: none; }
+      }
+      @keyframes glowNode2 {
+        0%,18%  { filter: none; }
+        22%     { filter: drop-shadow(0 0 10px #40c4ff); }
+        35%     { filter: drop-shadow(0 0 10px #40c4ff); }
+        40%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowNode3 {
+        0%,38%  { filter: none; }
+        42%     { filter: drop-shadow(0 0 10px #ffd740); }
+        55%     { filter: drop-shadow(0 0 10px #ffd740); }
+        60%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowNode4 {
+        0%,58%  { filter: none; }
+        62%     { filter: drop-shadow(0 0 12px #69f0ae); }
+        78%     { filter: drop-shadow(0 0 12px #69f0ae); }
+        82%     { filter: none; }
+        100%    { filter: none; }
+      }
+
+      /* ── Selected persona bounce ── */
+      .persona-bounce {
+        animation: bounce 12s ease-in-out infinite;
+      }
+      @keyframes bounce {
+        0%,58%  { transform: translateY(0); }
+        62%     { transform: translateY(-4px); }
+        65%     { transform: translateY(0); }
+        68%     { transform: translateY(-2px); }
+        70%     { transform: translateY(0); }
+        100%    { transform: translateY(0); }
+      }
+
+      /* ── Legend ── */
+      .legend-bg { fill: #16162a; stroke: #333; stroke-width: 1; rx: 8; }
+      .legend-text { font: 11px 'Segoe UI', system-ui, sans-serif; fill: #bbb; }
+      .legend-dot { r: 5; }
+    </style>
+
+    <marker id="tree-arrow" viewBox="0 0 10 7" refX="10" refY="3.5"
+            markerWidth="7" markerHeight="5" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="800" height="580" />
+
+  <!-- Title -->
+  <text class="title" x="400" y="35">Persona Selection Decision Tree</text>
+
+  <!-- ══════════════════════════════
+       TIER 1: Root (Incoming Message)
+       ══════════════════════════════ -->
+  <g class="glow-root">
+    <rect class="node-box node-root" x="310" y="55" width="180" height="55" />
+  </g>
+  <text class="node-icon" x="400" y="80">&#x1F4E8;</text>
+  <text class="node-label" x="400" y="98">Incoming Scam Message</text>
+
+  <!-- ══════════════════════════════
+       TIER 2: Scam Type Classification
+       ══════════════════════════════ -->
+
+  <!-- Connectors: Root → Scam types -->
+  <path class="conn" d="M 340,110 L 120,165" />
+  <path class="conn" d="M 380,110 L 300,165" />
+  <path class="conn" d="M 420,110 L 500,165" />
+  <path class="conn" d="M 460,110 L 680,165" />
+
+  <!-- Animated trace: Root → KYC_BANKING (second from left) -->
+  <path class="path-trace pt-1" d="M 380,110 L 300,165" />
+
+  <!-- KYC_BANKING -->
+  <g class="glow-scam">
+    <rect class="node-box node-scam" x="225" y="165" width="150" height="50" />
+  </g>
+  <text class="node-icon" x="260" y="192">&#x1F3E6;</text>
+  <text class="node-label" x="315" y="188">KYC_BANKING</text>
+  <text class="node-sub" x="300" y="203">Bank / KYC fraud</text>
+
+  <!-- DIGITAL_ARREST -->
+  <rect class="node-box node-scam" x="45" y="165" width="150" height="50" />
+  <text class="node-icon" x="80" y="192">&#x1F46E;</text>
+  <text class="node-label" x="135" y="188">DIGITAL_ARREST</text>
+  <text class="node-sub" x="120" y="203">Fake police / CBI</text>
+
+  <!-- JOB_SCAM -->
+  <rect class="node-box node-scam" x="425" y="165" width="150" height="50" />
+  <text class="node-icon" x="460" y="192">&#x1F4BC;</text>
+  <text class="node-label" x="515" y="188">JOB_SCAM</text>
+  <text class="node-sub" x="500" y="203">Fake job offers</text>
+
+  <!-- INVESTMENT -->
+  <rect class="node-box node-scam" x="610" y="165" width="150" height="50" />
+  <text class="node-icon" x="645" y="192">&#x1F4C8;</text>
+  <text class="node-label" x="700" y="188">INVESTMENT</text>
+  <text class="node-sub" x="685" y="203">Stock / crypto fraud</text>
+
+  <!-- ══════════════════════════════
+       TIER 3: Language Check
+       ══════════════════════════════ -->
+
+  <!-- Connectors: KYC_BANKING → Language nodes -->
+  <path class="conn" d="M 260,215 L 150,290" />
+  <path class="conn" d="M 300,215 L 300,290" />
+  <path class="conn" d="M 340,215 L 450,290" />
+
+  <!-- Animated trace: KYC_BANKING → English (middle) -->
+  <path class="path-trace pt-2" d="M 300,215 L 300,290" />
+
+  <!-- Hindi Override -->
+  <rect class="node-box node-lang" x="75" y="290" width="140" height="45" />
+  <text class="node-icon" x="106" y="315">&#x1F1EE;&#x1F1F3;</text>
+  <text class="node-label" x="160" y="312">Hindi</text>
+  <text class="node-sub" x="145" y="327">Language override</text>
+
+  <!-- English (default) -->
+  <g class="glow-lang">
+    <rect class="node-box node-lang" x="235" y="290" width="130" height="45" />
+  </g>
+  <text class="node-label" x="300" y="312">English</text>
+  <text class="node-sub" x="300" y="327">Default path</text>
+
+  <!-- Tamil Override -->
+  <rect class="node-box node-lang" x="390" y="290" width="130" height="45" />
+  <text class="node-label" x="455" y="312">Tamil</text>
+  <text class="node-sub" x="455" y="327">Language override</text>
+
+  <!-- ══════════════════════════════
+       TIER 4: Persona Selection
+       ══════════════════════════════ -->
+
+  <!-- Connector: English → Sharma Uncle -->
+  <path class="conn" d="M 300,335 L 300,390" />
+  <!-- Animated trace -->
+  <path class="path-trace pt-3" d="M 300,335 L 300,390" />
+
+  <!-- Side connectors for other personas (dimmed) -->
+  <path class="conn" d="M 145,335 L 100,390" style="stroke: #333;" />
+  <path class="conn" d="M 455,335 L 500,390" style="stroke: #333;" />
+
+  <!-- ── SHARMA UNCLE (selected) ── -->
+  <g class="persona-bounce" style="transform-origin: 300px 430px;">
+    <g class="glow-persona">
+      <rect class="node-box node-persona" x="215" y="390" width="170" height="75" />
+    </g>
+    <text class="node-icon" x="300" y="420" style="font-size: 26px;">&#x1F9D3;</text>
+    <text class="node-label" x="300" y="443">Sharma Uncle</text>
+    <text class="node-sub" x="300" y="457" fill="#69f0ae">Trusting elder persona</text>
+  </g>
+
+  <!-- ── LAKSHMI AUNTY (dimmed) ── -->
+  <rect class="node-box" x="25" y="390" width="160" height="65" fill="#1a2a1a" stroke="#555" rx="10" />
+  <text class="node-icon" x="105" y="418" style="font-size: 22px;">&#x1F475;</text>
+  <text class="node-label" x="105" y="438" fill="#888">Lakshmi Aunty</text>
+  <text class="node-sub" x="105" y="452" fill="#666">Curious aunty</text>
+
+  <!-- ── VIKRAM (dimmed) ── -->
+  <rect class="node-box" x="430" y="390" width="150" height="65" fill="#1a2a1a" stroke="#555" rx="10" />
+  <text class="node-icon" x="505" y="418" style="font-size: 22px;">&#x1F468;</text>
+  <text class="node-label" x="505" y="438" fill="#888">Vikram</text>
+  <text class="node-sub" x="505" y="452" fill="#666">Tech-naive youth</text>
+
+  <!-- ── "SELECTED" badge ── -->
+  <g class="glow-persona" style="animation-delay: 0.5s;">
+    <rect x="260" y="470" width="80" height="22" rx="11" fill="#69f0ae" opacity="0.2" stroke="#69f0ae" stroke-width="1" />
+    <text x="300" y="485" text-anchor="middle" font-size="10" font-family="'Segoe UI', system-ui, sans-serif" font-weight="bold" fill="#69f0ae">SELECTED</text>
+  </g>
+
+  <!-- ══════════════════════════════
+       Legend
+       ══════════════════════════════ -->
+  <rect class="legend-bg" x="180" y="520" width="440" height="40" />
+  <circle class="legend-dot" cx="210" cy="540" fill="#b388ff" />
+  <text class="legend-text" x="225" y="544">Input</text>
+  <circle class="legend-dot" cx="280" cy="540" fill="#40c4ff" />
+  <text class="legend-text" x="295" y="544">Scam Type</text>
+  <circle class="legend-dot" cx="380" cy="540" fill="#ffd740" />
+  <text class="legend-text" x="395" y="544">Language</text>
+  <circle class="legend-dot" cx="470" cy="540" fill="#69f0ae" />
+  <text class="legend-text" x="485" y="544">Persona</text>
+  <line x1="540" y1="533" x2="570" y2="533" stroke="#69f0ae" stroke-width="3" opacity="0.6" />
+  <text class="legend-text" x="578" y="537">Active path</text>
+</svg>

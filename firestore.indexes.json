@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "honeypot_sessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "callback_sent", "order": "ASCENDING" },
+        { "fieldPath": "updated_at", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "evidence_index",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "total_occurrences", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "evidence_index",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "last_seen", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

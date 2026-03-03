@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Sessions collection - only Cloud Functions can access via Admin SDK
+    match /honeypot_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // Evidence index for cross-session learning - only Admin SDK
+    match /evidence_index/{docId} {
+      allow read, write: if false;
+    }
+
+    // Reports collection - read-only for authenticated users
+    match /reports/{reportId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

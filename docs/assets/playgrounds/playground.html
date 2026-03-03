@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScamShield AI — Playground</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0e17; --panel: #111827; --surface: #1a2233; --border: #1e293b;
+    --text: #e2e8f0; --muted: #64748b; --accent: #22d3ee; --green: #10b981;
+    --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa; --blue: #3b82f6;
+    --pink: #ec4899; --orange: #f97316;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
+    display: grid; grid-template-columns: 280px 1fr 300px; grid-template-rows: 1fr auto;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    grid-row: 1 / 3; background: var(--panel); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 16px;
+  }
+  .sidebar h1 { font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 3px; }
+  .sidebar .subtitle { font-size: 10px; color: var(--muted); margin-bottom: 18px; }
+
+  .section-label {
+    font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin: 16px 0 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .preset-btn {
+    font-size: 10px; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+    background: transparent; color: var(--text); cursor: pointer; transition: all .15s; font-family: inherit;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .preset-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+
+  .layer-toggle { display: flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; font-size: 12px; user-select: none; }
+  .layer-toggle input { display: none; }
+  .layer-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: opacity .15s; }
+  .layer-toggle input:not(:checked) ~ .layer-dot { opacity: 0.2; }
+  .layer-toggle input:not(:checked) ~ span { opacity: 0.35; }
+
+  .sim-card {
+    background: rgba(34,211,238,0.04); border: 1px solid rgba(34,211,238,0.12);
+    border-radius: 8px; padding: 10px; margin-top: 6px;
+  }
+  .sim-card select, .sim-card textarea {
+    width: 100%; font-size: 11px; padding: 7px 8px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-family: inherit; margin-top: 5px; resize: vertical;
+  }
+  .sim-card textarea { min-height: 55px; }
+  .sim-card textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  .sim-btn {
+    width: 100%; margin-top: 8px; padding: 8px; border: none; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: inherit;
+  }
+  .sim-btn.primary { background: var(--accent); color: var(--bg); }
+  .sim-btn.primary:hover { filter: brightness(1.15); }
+  .sim-btn.reset { background: transparent; border: 1px solid var(--border); color: var(--muted); margin-top: 4px; }
+  .sim-btn.reset:hover { border-color: var(--red); color: var(--red); }
+
+  .comment-list { margin-top: 6px; }
+  .comment-item {
+    background: var(--bg); border-radius: 5px; padding: 7px 8px; margin-bottom: 5px;
+    font-size: 10px; position: relative;
+  }
+  .comment-item .c-target { color: var(--accent); font-weight: 600; }
+  .comment-item .c-file { color: var(--muted); font-size: 9px; }
+  .comment-item .c-text { margin-top: 3px; color: var(--text); }
+  .comment-item .c-delete {
+    position: absolute; top: 5px; right: 6px; background: none; border: none;
+    color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .comment-item .c-delete:hover { color: var(--red); }
+
+  /* Canvas */
+  .canvas-area {
+    position: relative; overflow: hidden;
+    background: radial-gradient(circle at 20% 30%, rgba(34,211,238,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(167,139,250,0.03) 0%, transparent 50%), var(--bg);
+  }
+  .canvas-area svg { width: 100%; height: 100%; display: block; }
+
+  .zoom-controls { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 3px; z-index: 10; }
+  .zoom-btn {
+    width: 28px; height: 28px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .zoom-btn:hover { border-color: var(--accent); }
+
+  .legend { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 12px; font-size: 9px; color: var(--muted); z-index: 10; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+
+  .tech-bar { position: absolute; top: 10px; left: 12px; display: flex; gap: 5px; z-index: 10; }
+  .tech-badge { font-size: 8px; font-weight: 600; padding: 2px 6px; border-radius: 3px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* Right Panel — Analysis */
+  .analysis-panel {
+    grid-row: 1 / 3; background: var(--panel); border-left: 1px solid var(--border);
+    overflow-y: auto; padding: 14px;
+  }
+  .analysis-panel .panel-title {
+    font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .a-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 10px 11px; margin-bottom: 10px;
+  }
+  .a-card-title {
+    font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--muted); margin-bottom: 7px; display: flex; align-items: center; gap: 5px;
+  }
+  .a-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  /* Classification */
+  .cls-result { display: flex; align-items: center; gap: 8px; }
+  .cls-badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .conf-bar { flex: 1; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .conf-label { font-size: 10px; font-family: 'SF Mono','Fira Code',monospace; min-width: 30px; text-align: right; }
+
+  /* Strategy */
+  .strat-flow { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .strat-step { padding: 3px 6px; border-radius: 4px; font-size: 9px; font-weight: 500; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .strat-step.active { background: rgba(34,211,238,0.1); color: var(--accent); border-color: rgba(34,211,238,0.3); }
+  .strat-step.done { background: rgba(16,185,129,0.08); color: var(--green); border-color: rgba(16,185,129,0.2); }
+  .strat-arrow { color: var(--muted); font-size: 9px; }
+
+  /* Evidence */
+  .ev-item { display: flex; align-items: center; gap: 6px; padding: 4px 7px; background: var(--bg); border-radius: 4px; font-size: 11px; margin-bottom: 3px; }
+  .ev-type { font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; min-width: 50px; color: var(--muted); }
+  .ev-val { font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; color: var(--green); word-break: break-all; }
+  .ev-empty { font-size: 11px; color: var(--muted); font-style: italic; padding: 4px 0; }
+
+  /* Red Flags */
+  .rf-list { display: flex; flex-wrap: wrap; gap: 3px; }
+  .rf-tag { font-size: 9px; padding: 2px 6px; border-radius: 3px; background: rgba(239,68,68,0.08); color: var(--red); border: 1px solid rgba(239,68,68,0.15); }
+
+  /* Keywords */
+  .kw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .kw-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
+  .kw-row.hit { background: rgba(16,185,129,0.06); }
+  .kw-row .kw-name { color: var(--muted); }
+  .kw-row.hit .kw-name { color: var(--text); }
+  .kw-row .kw-score { font-family: 'SF Mono','Fira Code',monospace; font-size: 9px; color: var(--muted); }
+  .kw-row.hit .kw-score { color: var(--green); }
+
+  /* Callback */
+  .cb-status { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; font-size: 11px; }
+  .cb-status.ready { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15); color: var(--green); }
+  .cb-status.waiting { background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.15); color: var(--amber); }
+  .cb-status.idle { background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+  .cb-conds { margin-top: 5px; font-size: 10px; }
+  .cb-conds li { list-style: none; padding: 1px 0; display: flex; align-items: center; gap: 4px; }
+
+  /* Chat */
+  .chat-preview { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .chat-bubble { max-width: 92%; padding: 7px 10px; border-radius: 8px; font-size: 11px; line-height: 1.4; }
+  .chat-bubble.scammer { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+  .chat-bubble.persona { align-self: flex-end; background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.15); border-bottom-right-radius: 2px; }
+  .chat-label { font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; }
+  .chat-bubble.scammer .chat-label { color: var(--red); }
+  .chat-bubble.persona .chat-label { color: var(--accent); }
+
+  /* Prompt */
+  .prompt-area {
+    grid-column: 2; background: var(--panel); border-top: 1px solid var(--border);
+    padding: 10px 16px; display: flex; align-items: flex-start; gap: 10px; max-height: 120px; overflow-y: auto;
+  }
+  .prompt-text { flex: 1; font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; }
+  .copy-btn {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 5px; border: 1px solid var(--border);
+    background: transparent; color: var(--text); font-size: 10px; cursor: pointer; transition: all .15s; font-family: inherit;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 380px; max-width: 90vw; }
+  .modal h3 { font-size: 13px; margin-bottom: 3px; }
+  .modal .m-file { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+  .modal textarea { width: 100%; min-height: 70px; padding: 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; font-size: 11px; resize: vertical; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+  .modal-actions button { padding: 6px 14px; border-radius: 5px; font-size: 11px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text); font-family: inherit; }
+  .modal-actions .save { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+
+  @keyframes pulse-glow { 0%, 100% { filter: drop-shadow(0 0 4px currentColor); opacity: 1; } 50% { filter: drop-shadow(0 0 12px currentColor); opacity: 0.8; } }
+  .node-active { animation: pulse-glow 1.2s ease-in-out infinite; }
+  @keyframes dash-flow { to { stroke-dashoffset: -20; } }
+  .flow-animated { animation: dash-flow 0.8s linear infinite; }
+
+  .sidebar::-webkit-scrollbar, .analysis-panel::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track, .analysis-panel::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb, .analysis-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .clear-btn { font-size: 9px; color: var(--red); cursor: pointer; background: none; border: none; font-family: inherit; opacity: 0.6; margin-left: auto; }
+  .clear-btn:hover { opacity: 1; }
+
+  .meta-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .meta-item { font-size: 10px; color: var(--muted); }
+  .meta-item b { color: var(--text); font-family: 'SF Mono','Fira Code',monospace; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- Left Sidebar -->
+<div class="sidebar">
+  <h1>&#x1F6E1;&#xFE0F; ScamShield AI</h1>
+  <div class="subtitle">Honeypot Pipeline Explorer</div>
+
+  <div class="section-label">View Presets</div>
+  <div class="presets" id="presets"></div>
+
+  <div class="section-label">Layers</div>
+  <div id="layer-toggles"></div>
+
+  <div class="section-label">Connections</div>
+  <div id="conn-toggles"></div>
+
+  <div class="section-label">Simulate Scam</div>
+  <div class="sim-card">
+    <select id="scam-type">
+      <option value="">Select type or paste below...</option>
+      <option value="kyc">KYC / Bank Verification</option>
+      <option value="digital_arrest">Digital Arrest</option>
+      <option value="job_scam">Job Scam / Easy Money</option>
+      <option value="lottery">Lottery / Prize Scam</option>
+      <option value="sextortion">Sextortion / Blackmail</option>
+      <option value="tech_support">Tech Support</option>
+    </select>
+    <textarea id="scam-msg" placeholder="Paste a scam message for live analysis..." oninput="onMessageInput()"></textarea>
+    <button class="sim-btn primary" onclick="runSimulation()">Run Pipeline</button>
+    <button class="sim-btn reset" onclick="resetSimulation()">Reset</button>
+  </div>
+
+  <div class="section-label">Comments (<span id="comment-count">0</span>)</div>
+  <div class="comment-list" id="comment-list"></div>
+</div>
+
+<!-- Canvas -->
+<div class="canvas-area">
+  <div class="tech-bar">
+    <span class="tech-badge" style="background:rgba(34,211,238,0.12);color:#22d3ee;">Python 3.11</span>
+    <span class="tech-badge" style="background:rgba(245,158,11,0.12);color:#f59e0b;">Firebase Functions</span>
+    <span class="tech-badge" style="background:rgba(59,130,246,0.12);color:#3b82f6;">Firestore</span>
+    <span class="tech-badge" style="background:rgba(167,139,250,0.12);color:#a78bfa;">Gemini 2.0 Flash</span>
+    <span class="tech-badge" style="background:rgba(16,185,129,0.12);color:#10b981;">Cloud Tasks</span>
+  </div>
+  <svg id="diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="zoom-controls">
+    <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+    <button class="zoom-btn" onclick="zoom(-0.1)">&minus;</button>
+    <button class="zoom-btn" onclick="resetZoom()" style="font-size:10px;">1:1</button>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- Right Analysis Panel -->
+<div class="analysis-panel">
+  <div class="panel-title">&#x1F50D; Live Analysis</div>
+
+  <div class="meta-row" id="metaRow">
+    <span class="meta-item">Msgs: <b id="metaMC">0</b></span>
+    <span class="meta-item">Strategy: <b id="metaStrat">BUILDING TRUST</b></span>
+    <span class="meta-item">Evidence: <b id="metaEv">0</b></span>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--accent)"></span> Classification</div>
+    <div id="clsResult" class="cls-result"><span class="cls-badge" style="opacity:0.4;background:var(--bg)">Waiting...</span></div>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--purple)"></span> Strategy</div>
+    <div id="stratFlow" class="strat-flow"></div>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--green)"></span> Evidence</div>
+    <div id="evList"><div class="ev-empty">No evidence yet</div></div>
+  </div>
+
+  <div class="a-card" id="rfCard">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--red)"></span> Red Flags</div>
+    <div id="rfList" class="rf-list"><span style="font-size:10px;color:var(--muted);font-style:italic">None detected</span></div>
+  </div>
+
+  <div class="a-card" id="kwCard">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--amber)"></span> Keyword Scores</div>
+    <div id="kwGrid" class="kw-grid"></div>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-title"><span class="a-dot" style="background:var(--blue)"></span> GUVI Callback</div>
+    <div id="cbStatus"></div>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-title">
+      <span class="a-dot" style="background:var(--pink)"></span> Persona Response
+      <button class="clear-btn" onclick="clearChat()">Clear</button>
+    </div>
+    <div id="chatPreview" class="chat-preview">
+      <div style="font-size:10px;color:var(--muted);font-style:italic">Run pipeline to see response</div>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt -->
+<div class="prompt-area">
+  <div class="prompt-text" id="prompt-output">Explore the architecture diagram. Paste a scam message and run the pipeline to see live extraction, classification, and persona response.</div>
+  <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">Copy</button>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <div class="m-file" id="modal-file"></div>
+    <textarea id="modal-input" placeholder="Add your comment..."></textarea>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="save" onclick="saveComment()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════ STATE ═══════
+const state = {
+  preset: 'full',
+  layers: { entry:true, handler:true, engine:true, ai:true, extraction:true, storage:true, external:true },
+  conns: { request:true, data:true, llm:true, event:true },
+  comments: [], simulation: { active:false, step:-1, scamType:'', interval:null },
+  zoom: 1, panX: 0, panY: 0, modalTarget: null,
+  conversation: [], allEvidence: {}, msgCount: 0
+};
+
+// ═══════ GRAPH — Nodes ═══════
+const nodes = [
+  { id:'guvi-post', label:'GUVI POST', subtitle:'External Webhook', x:80, y:40, w:130, h:50, layer:'entry', color:'#f97316' },
+  { id:'api-key-auth', label:'API Key Auth', subtitle:'handler.py:validate', x:280, y:40, w:130, h:50, layer:'entry', color:'#f97316' },
+  { id:'handler', label:'Webhook Handler', subtitle:'guvi/handler.py', x:500, y:40, w:150, h:50, layer:'handler', color:'#22d3ee' },
+  { id:'models', label:'Pydantic Models', subtitle:'guvi/models.py', x:710, y:40, w:140, h:50, layer:'handler', color:'#22d3ee' },
+  { id:'orchestrator', label:'Orchestrator', subtitle:'engine/orchestrator.py', x:350, y:160, w:160, h:55, layer:'engine', color:'#a78bfa' },
+  { id:'classifier', label:'Scam Classifier', subtitle:'gemini/prompts/classifier.py', x:120, y:280, w:155, h:50, layer:'engine', color:'#a78bfa' },
+  { id:'gemini-client', label:'Gemini Client', subtitle:'gemini/client.py', x:580, y:160, w:145, h:55, layer:'ai', color:'#ec4899' },
+  { id:'persona-sharma', label:'Sharma Uncle', subtitle:'personas/sharma.py', x:80, y:400, w:135, h:48, layer:'ai', color:'#ec4899' },
+  { id:'persona-lakshmi', label:'Lakshmi Aunty', subtitle:'personas/lakshmi.py', x:260, y:400, w:140, h:48, layer:'ai', color:'#ec4899' },
+  { id:'persona-vikram', label:'Vikram', subtitle:'personas/vikram.py', x:445, y:400, w:120, h:48, layer:'ai', color:'#ec4899' },
+  { id:'regex-extract', label:'Regex Extractors', subtitle:'extractors/regex.py', x:620, y:290, w:155, h:50, layer:'extraction', color:'#10b981' },
+  { id:'keyword-detect', label:'Keyword Detection', subtitle:'extractors/keywords.py', x:820, y:290, w:160, h:50, layer:'extraction', color:'#10b981' },
+  { id:'firestore-sessions', label:'Sessions Store', subtitle:'honeypot_sessions', x:780, y:160, w:140, h:55, layer:'storage', color:'#3b82f6' },
+  { id:'firestore-evidence', label:'Evidence Index', subtitle:'evidence_index', x:820, y:400, w:135, h:48, layer:'storage', color:'#3b82f6' },
+  { id:'callback', label:'GUVI Callback', subtitle:'guvi/callback.py', x:350, y:520, w:145, h:50, layer:'external', color:'#f59e0b' },
+  { id:'cloud-tasks', label:'Cloud Tasks', subtitle:'tasks/callback_scheduler.py', x:580, y:520, w:150, h:50, layer:'external', color:'#f59e0b' },
+  { id:'gemini-api', label:'Gemini 2.0 Flash', subtitle:'Google AI API', x:780, y:520, w:150, h:50, layer:'external', color:'#f59e0b' },
+];
+
+// ═══════ GRAPH — Connections ═══════
+const connections = [
+  { from:'guvi-post', to:'api-key-auth', type:'request', label:'POST' },
+  { from:'api-key-auth', to:'handler', type:'request', label:'validated' },
+  { from:'handler', to:'models', type:'data', label:'parse' },
+  { from:'handler', to:'orchestrator', type:'request', label:'process' },
+  { from:'orchestrator', to:'classifier', type:'data', label:'classify' },
+  { from:'orchestrator', to:'gemini-client', type:'llm', label:'generate' },
+  { from:'orchestrator', to:'regex-extract', type:'data', label:'extract' },
+  { from:'orchestrator', to:'keyword-detect', type:'data', label:'detect' },
+  { from:'classifier', to:'persona-sharma', type:'data', label:'select' },
+  { from:'classifier', to:'persona-lakshmi', type:'data', label:'select' },
+  { from:'classifier', to:'persona-vikram', type:'data', label:'select' },
+  { from:'gemini-client', to:'gemini-api', type:'llm', label:'API call' },
+  { from:'persona-sharma', to:'gemini-client', type:'llm', label:'prompt' },
+  { from:'persona-lakshmi', to:'gemini-client', type:'llm', label:'prompt' },
+  { from:'persona-vikram', to:'gemini-client', type:'llm', label:'prompt' },
+  { from:'handler', to:'firestore-sessions', type:'data', label:'read/write' },
+  { from:'regex-extract', to:'firestore-evidence', type:'data', label:'store' },
+  { from:'keyword-detect', to:'firestore-evidence', type:'data', label:'store' },
+  { from:'orchestrator', to:'callback', type:'event', label:'trigger' },
+  { from:'orchestrator', to:'cloud-tasks', type:'event', label:'schedule 10s' },
+  { from:'cloud-tasks', to:'callback', type:'event', label:'delayed' },
+];
+
+const connStyles = { request:{color:'#22d3ee',dash:'',label:'Request'}, data:{color:'#3b82f6',dash:'6,3',label:'Data'}, llm:{color:'#a78bfa',dash:'8,4',label:'LLM/AI'}, event:{color:'#f59e0b',dash:'4,4',label:'Event'} };
+const layerDefs = { entry:{color:'#f97316',label:'Entry'}, handler:{color:'#22d3ee',label:'Handler'}, engine:{color:'#a78bfa',label:'Engine'}, ai:{color:'#ec4899',label:'AI/Personas'}, extraction:{color:'#10b981',label:'Extraction'}, storage:{color:'#3b82f6',label:'Storage'}, external:{color:'#f59e0b',label:'External'} };
+const presets = { full:{label:'Full System',layers:{entry:true,handler:true,engine:true,ai:true,extraction:true,storage:true,external:true}}, pipeline:{label:'Pipeline',layers:{entry:true,handler:true,engine:true,ai:true,extraction:false,storage:false,external:false}}, evidence:{label:'Evidence',layers:{entry:false,handler:false,engine:true,ai:false,extraction:true,storage:true,external:true}}, personas:{label:'Personas',layers:{entry:false,handler:false,engine:true,ai:true,extraction:false,storage:false,external:true}} };
+
+// ═══════ SCAM SAMPLES ═══════
+const scamSamples = {
+  kyc: "Dear customer, your SBI KYC has expired. Your account will be blocked within 24 hours. Send Rs 500 to verify@oksbi immediately or call 9876543210 to update. Reference: A/C No 31456789012345",
+  digital_arrest: "This is CBI Cyber Cell. A warrant has been issued against your Aadhaar 1234 5678 9012 for money laundering. Pay Rs 50,000 penalty via UPI to cbifine@ybl or face arrest. FIR No. 2024/CBI/4521. Call 8765432109.",
+  job_scam: "Congratulations! Selected for work from home job. Daily earning Rs 5000-15000. YouTube video rating task. Pay Rs 1000 registration fee to jobstart@paytm. Contact: 7654321098. Visit http://easyjob.xyz/register",
+  lottery: "CONGRATULATIONS! You are the lucky winner of KBC Season 15! Won Rs 25,00,000 jackpot! Pay processing fee Rs 5000 to kbcprize@phonepe. Call 9988776655. Claim before 48 hours!",
+  sextortion: "I have your video call screenshots. Send Rs 1,00,000 to secure@oksbi within 24 hours or I leak to all WhatsApp contacts. Call 8899776655.",
+  tech_support: "ALERT: Your computer is infected with Trojan virus! Call Microsoft Tech Support immediately at 9123456780. Download remote access tool from http://fix-pc.xyz to clean your system."
+};
+const personaMapByType = { kyc:'persona-sharma', digital_arrest:'persona-vikram', job_scam:'persona-vikram', lottery:'persona-lakshmi', sextortion:'persona-vikram', tech_support:'persona-sharma' };
+
+// ═══════ PERSONAS ═══════
+const PERSONAS = {
+  'persona-sharma': { name:'Sharma Uncle', emoji:'\u{1F474}', speech:['ji','beta','matlab...','arey'],
+    responses: {
+      KYC_BANKING:"Haan ji, Sharma bol raha hoon... KYC ka message aaya hai. Mera toh 35 saal se SBI mein account hai... Pehle apna employee ID bata dijiye, phir baat karte hain.",
+      DIGITAL_ARREST:"Kya? Police? Arey mera koi case nahi hai ji... Main retired bank manager hoon. Apna badge number dijiye, main verify karwa leta hoon.",
+      JOB_SCAM:"Beta, retirement ho chuka hai. Rohit ke liye dekh raha tha... Company ka GST number bhej do pehle.",
+      LOTTERY_PRIZE:"Wah! 50 lakh? Maine toh koi lottery nahi kharidi... Company ka registration number bhejiye.",
+      TECH_SUPPORT:"Computer mein virus? Rohit ne antivirus lagaya tha... Pehle apna company ID bhejiye.",
+      SEXTORTION:"Kya bakwas hai? Main 67 saal ka hoon... Police complaint karwa dunga. Mere damad SP hai.",
+      NOT_SCAM:"Haan ji, Sharma bol raha hoon. Bataiye?"
+    }},
+  'persona-lakshmi': { name:'Lakshmi Aunty', emoji:'\u{1F475}', speech:['aiyo','enna','kanna','God bless'],
+    responses: {
+      LOTTERY_PRIZE:"Aiyo! Really aa? I won prize?! Arun will be so happy... Wait, I didn't enter any lottery kanna. Send official letter with company seal first.",
+      KYC_BANKING:"Enna? KYC expired? I went to bank last month kanna. Send official letter, I'll show my son Karthik.",
+      DIGITAL_ARREST:"Police?! Aiyo Rama! Let me call Arun in America. Give badge number kanna.",
+      JOB_SCAM:"Work from home at my age? Send company details kanna. My husband said never invest without fine print.",
+      TECH_SUPPORT:"Computer problem? Karthik set up everything. Which company you are from kanna?",
+      SEXTORTION:"Aiyo! What nonsense! I am 58 year old grandmother! My son is in Cyber Cell contact!",
+      NOT_SCAM:"Hello kanna, this is Lakshmi. What you want?"
+    }},
+  'persona-vikram': { name:'Vikram', emoji:'\u{1F468}\u{200D}\u{1F4BB}', speech:['basically','actually','documentation'],
+    responses: {
+      DIGITAL_ARREST:"Hold on. Warrant against me? Share the FIR number for eCourts verification. Digital arrest is not a legal concept. I'm recording this. My friend works in Cyber Cell.",
+      JOB_SCAM:"Work from home? What's the GST number? I'll check MCA portal. Need offer letter on company letterhead.",
+      KYC_BANKING:"KYC expiring? I just updated through the official app. Share your employee ID. I'm not clicking any links.",
+      LOTTERY_PRIZE:"Won a lottery I never entered? Not how probability works. Share company registration for MCA verification.",
+      TECH_SUPPORT:"My computer has a virus? I'm a software developer. Which malware specifically? What's your official website?",
+      SEXTORTION:"I'm recording this and filing on cybercrime.gov.in. My friend in Cyber Cell handles these cases.",
+      NOT_SCAM:"Hi, Vikram here. How can I help?"
+    }}
+};
+
+// ═══════ EXTRACTORS (real regex from codebase) ═══════
+const UPI_HANDLES = ['oksbi','ybl','paytm','gpay','phonepe','kotak','bob','pnb','apl','ibl','axisbank','upi','okhdfcbank','okaxis','okicici','icici','hdfcbank','sbi','unionbank','canarabank','indianbank','boi','freecharge','airtel','jio','postbank','dbs','indus','federal','rbl','idfc','hsbc','sc','citi','kvb','tmb','kbl','dcb','sib','csb','yes','bandhan','idbi'];
+function exUPI(t){return[...new Set((t.match(new RegExp(`[a-zA-Z0-9._-]+@(${UPI_HANDLES.join('|')})\\b`,'gi'))||[]).map(m=>m.toLowerCase()))];}
+function exBank(t){const r=[];let m;const p=/(?:account\s*(?:no|number|num|#)?|a\/c\s*(?:no|number)?|acct\s*(?:no|number)?)\s*[:\-\s]*(\d{9,18})/gi;while((m=p.exec(t))!==null){if(!/^[6-9]\d{9}$/.test(m[1]))r.push(m[1]);}return[...new Set(r)];}
+function exPhone(t){const r=[];let m;const p=/(?:\+91[\s-]?|91[\s-]?)?([6-9]\d{9})\b/g;while((m=p.exec(t))!==null)r.push(m[1]);return[...new Set(r)];}
+function exEmail(t){const x=['gmail.com','yahoo.com','outlook.com','hotmail.com'];return[...new Set((t.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)||[]).filter(e=>!x.some(d=>e.toLowerCase().endsWith(d))&&!UPI_HANDLES.some(h=>e.toLowerCase().endsWith('@'+h))))];}
+function exURL(t){return[...new Set(t.match(/https?:\/\/[^\s<>"{}|\\^`\[\]]+/gi)||[])];}
+function exIFSC(t){return[...new Set(t.match(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g)||[])];}
+function exAadhaar(t){return[...new Set((t.match(/\b\d{4}\s?\d{4}\s?\d{4}\b/g)||[]).filter(m=>m.replace(/\s/g,'').length===12))];}
+function exPAN(t){return[...new Set(t.match(/\b[A-Z]{5}\d{4}[A-Z]\b/g)||[])];}
+function exAmounts(t){return[...new Set(t.match(/(?:Rs\.?|INR|\u20B9)\s*[\d,]+(?:\.\d{2})?/gi)||[])];}
+function extractAll(t){return{upiIds:exUPI(t),bankAccounts:exBank(t),phoneNumbers:exPhone(t),emailAddresses:exEmail(t),phishingLinks:exURL(t),ifscCodes:exIFSC(t),aadhaarNumbers:exAadhaar(t),panNumbers:exPAN(t),amounts:exAmounts(t)};}
+
+// ═══════ CLASSIFIER ═══════
+function classifyScam(t){
+  const s={KYC_BANKING:0,DIGITAL_ARREST:0,JOB_SCAM:0,LOTTERY_PRIZE:0,TECH_SUPPORT:0,SEXTORTION:0,NOT_SCAM:0};
+  if(/kyc|pan\s*card|aadhaar|aadhar|account\s*(block|suspend|frozen|verify)/i.test(t))s.KYC_BANKING+=40;
+  if(/rbi|npci|bank\s*verification|net\s*banking/i.test(t))s.KYC_BANKING+=25;
+  if(/update.*kyc|kyc.*expir/i.test(t))s.KYC_BANKING+=30;
+  if(/arrest|warrant|fir|police|cbi|cyber\s*cell|enforcement/i.test(t))s.DIGITAL_ARREST+=40;
+  if(/money\s*laundering|drugs|narcotics|court\s*order/i.test(t))s.DIGITAL_ARREST+=30;
+  if(/digital\s*arrest|legal\s*action|criminal/i.test(t))s.DIGITAL_ARREST+=25;
+  if(/work\s*from\s*home|part\s*time\s*job|daily\s*earning|task.*earn/i.test(t))s.JOB_SCAM+=40;
+  if(/commission|youtube.*like|rating\s*task|guaranteed.*income/i.test(t))s.JOB_SCAM+=30;
+  if(/lottery|lucky\s*draw|winner|prize|kbc|jackpot|congratulations.*won/i.test(t))s.LOTTERY_PRIZE+=45;
+  if(/bumper|selected|lucky\s*customer/i.test(t))s.LOTTERY_PRIZE+=25;
+  if(/virus|malware|remote\s*access|anydesk|teamviewer|tech.*support/i.test(t))s.TECH_SUPPORT+=40;
+  if(/computer.*infected|security.*alert|download.*tool/i.test(t))s.TECH_SUPPORT+=25;
+  if(/video\s*call|intimate|blackmail|screenshot|photos.*leak/i.test(t))s.SEXTORTION+=45;
+  if(/whatsapp.*video|compromise.*photo|send.*money.*delete/i.test(t))s.SEXTORTION+=30;
+  if(/urgent|immediately|within\s*\d+\s*hours|last\s*warning|act\s*now/i.test(t))Object.keys(s).forEach(k=>{if(k!=='NOT_SCAM'&&s[k]>0)s[k]+=15;});
+  if(/click\s*here|send\s*money|pay\s*now|share\s*otp/i.test(t))Object.keys(s).forEach(k=>{if(k!=='NOT_SCAM'&&s[k]>0)s[k]+=10;});
+  const mx=Math.max(...Object.values(s));if(mx===0)return{type:'NOT_SCAM',confidence:0.1};
+  const d=Object.entries(s).reduce((a,b)=>b[1]>a[1]?b:a);
+  return{type:d[0],confidence:Math.min(Math.round(d[1]/80*100)/100,1.0)};
+}
+
+const SCAM_LABELS={KYC_BANKING:{l:'KYC/Banking',c:'#22d3ee'},DIGITAL_ARREST:{l:'Digital Arrest',c:'#ef4444'},JOB_SCAM:{l:'Job Scam',c:'#f97316'},LOTTERY_PRIZE:{l:'Lottery/Prize',c:'#a78bfa'},TECH_SUPPORT:{l:'Tech Support',c:'#22d3ee'},SEXTORTION:{l:'Sextortion',c:'#ec4899'},NOT_SCAM:{l:'Not a Scam',c:'#64748b'}};
+
+// ═══════ KEYWORDS ═══════
+const KW_CATS={kyc:{w:10,p:['kyc','pan card','aadhaar','link expired','update kyc']},banking:{w:10,p:['account blocked','rbi','npci','bank verification','account frozen']},otp:{w:12,p:['otp','cvv','pin','password','security code']},urgency:{w:12,p:['urgent','immediately','24 hours','last warning','act now']},authority:{w:15,p:['police','cbi','cyber cell','arrest','warrant','fir','enforcement directorate']},money:{w:10,p:['transfer','payment','fee','charges','deposit','processing fee','registration fee']},job:{w:8,p:['work from home','daily earning','commission','youtube','rating task']},lottery:{w:8,p:['winner','prize','lottery','lucky draw','kbc','congratulations','jackpot']},threat:{w:15,p:['arrest','jail','money laundering','drugs','legal action','criminal']},action:{w:10,p:['click here','download','send money','pay now','call now','verify now']}};
+function scoreKW(t){const lo=t.toLowerCase(),r={};for(const[c,d]of Object.entries(KW_CATS)){const h=d.p.filter(p=>lo.includes(p));r[c]={hits:h,score:h.length*d.w};}return r;}
+
+function detectRedFlags(t){
+  const f=[];
+  if(/urgent|immediately|24\s*hours|last\s*warning|act\s*now/i.test(t))f.push('Urgency');
+  if(/cbi|rbi|police|cyber\s*cell|customs|income\s*tax/i.test(t))f.push('Authority');
+  if(/send\s*money|transfer|payment|fee|deposit/i.test(t))f.push('Payment');
+  if(/otp|cvv|pin|password|aadhaar|pan/i.test(t))f.push('PII request');
+  if(/won|prize|lottery|jackpot|lucky|guaranteed/i.test(t))f.push('Too good');
+  if(/arrest|jail|legal\s*action|criminal/i.test(t))f.push('Threat');
+  if(/bit\.ly|tinyurl|\.xyz|\.top|\.tk/i.test(t))f.push('Bad link');
+  if(/account\s*(block|suspend|frozen)/i.test(t))f.push('Acct threat');
+  return f;
+}
+
+// ═══════ SIMULATION STEPS ═══════
+const simSteps={0:['guvi-post'],1:['api-key-auth'],2:['handler','models'],3:['orchestrator'],4:['classifier'],5:[],6:['gemini-client','gemini-api'],7:['regex-extract','keyword-detect'],8:['firestore-sessions','firestore-evidence'],9:['callback','cloud-tasks']};
+const simConnSteps={0:[['guvi-post','api-key-auth']],1:[['api-key-auth','handler']],2:[['handler','models'],['handler','orchestrator']],3:[['orchestrator','classifier'],['handler','firestore-sessions']],4:[],5:[],6:[['gemini-client','gemini-api']],7:[['orchestrator','regex-extract'],['orchestrator','keyword-detect']],8:[['regex-extract','firestore-evidence'],['keyword-detect','firestore-evidence']],9:[['orchestrator','callback'],['orchestrator','cloud-tasks'],['cloud-tasks','callback']]};
+
+function isInSimStep(n){if(!state.simulation.active)return false;for(let i=0;i<=state.simulation.step;i++)if((simSteps[i]||[]).includes(n.id))return true;return false;}
+function isInSimPath(c){if(!state.simulation.active)return false;for(let i=0;i<=state.simulation.step;i++)if((simConnSteps[i]||[]).some(s=>s[0]===c.from&&s[1]===c.to))return true;return false;}
+
+// ═══════ INIT ═══════
+function initControls(){
+  const pe=document.getElementById('presets');
+  for(const[k,p]of Object.entries(presets)){const b=document.createElement('button');b.className='preset-btn'+(k===state.preset?' active':'');b.textContent=p.label;b.dataset.key=k;b.onclick=()=>setPreset(k);pe.appendChild(b);}
+
+  const le=document.getElementById('layer-toggles');
+  for(const[k,l]of Object.entries(layerDefs)){const lb=document.createElement('label');lb.className='layer-toggle';lb.innerHTML=`<input type="checkbox" ${state.layers[k]?'checked':''} data-layer="${k}"><span class="layer-dot" style="background:${l.color}"></span><span>${l.label}</span>`;lb.querySelector('input').addEventListener('change',e=>{state.layers[k]=e.target.checked;state.preset='';updatePresetBtns();renderDiagram();});le.appendChild(lb);}
+
+  const ce=document.getElementById('conn-toggles');
+  for(const[k,c]of Object.entries(connStyles)){const lb=document.createElement('label');lb.className='layer-toggle';lb.innerHTML=`<input type="checkbox" checked data-conn="${k}"><span class="layer-dot" style="background:${c.color}"></span><span>${c.label}</span>`;lb.querySelector('input').addEventListener('change',e=>{state.conns[k]=e.target.checked;renderDiagram();});ce.appendChild(lb);}
+
+  const lg=document.getElementById('legend');
+  for(const[k,c]of Object.entries(connStyles)){const d=document.createElement('div');d.className='legend-item';const ds=c.dash?`style="stroke-dasharray:${c.dash}"`:'';d.innerHTML=`<svg width="20" height="2"><line x1="0" y1="1" x2="20" y2="1" stroke="${c.color}" stroke-width="2" ${ds}/></svg><span>${c.label}</span>`;lg.appendChild(d);}
+
+  document.getElementById('scam-type').addEventListener('change',e=>{if(e.target.value&&scamSamples[e.target.value])document.getElementById('scam-msg').value=scamSamples[e.target.value];onMessageInput();});
+}
+
+function setPreset(k){state.preset=k;state.layers={...presets[k].layers};updatePresetBtns();document.querySelectorAll('[data-layer]').forEach(cb=>cb.checked=state.layers[cb.dataset.layer]);renderDiagram();}
+function updatePresetBtns(){document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active',b.dataset.key===state.preset));}
+
+// ═══════ LIVE ANALYSIS (on typing) ═══════
+function onMessageInput(){
+  const text=document.getElementById('scam-msg').value;
+  if(!text.trim()){renderAnalysis('',{type:'NOT_SCAM',confidence:0},{},{},[]); return;}
+  const cls=classifyScam(text);
+  const ev=extractAll(text);
+  const kw=scoreKW(text);
+  const rf=detectRedFlags(text);
+  renderAnalysis(text,cls,ev,kw,rf);
+}
+
+function renderAnalysis(text,cls,ev,kw,rf){
+  const hasText=text.length>0;
+
+  // Classification
+  const ce=document.getElementById('clsResult');
+  if(!hasText){ce.innerHTML='<span class="cls-badge" style="opacity:0.4;background:var(--bg)">Waiting...</span>';}
+  else{const si=SCAM_LABELS[cls.type]||SCAM_LABELS.NOT_SCAM;const pct=Math.round(cls.confidence*100);const cc=pct>=75?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    ce.innerHTML=`<span class="cls-badge" style="color:${si.c};background:${si.c}15">${si.l}</span><div class="conf-bar"><div class="conf-fill" style="width:${pct}%;background:${cc}"></div></div><span class="conf-label" style="color:${cc}">${pct}%</span>`;}
+
+  // Strategy
+  const mc=state.msgCount;
+  const totalEv=Object.values(state.allEvidence).reduce((s,v)=>s+v.length,0)+Object.values(ev).reduce((s,v)=>s+v.length,0);
+  const strat=totalEv>0?'PIVOTING':mc>=7?'DIRECT_PROBE':mc>=3?'EXTRACTING':'BUILDING_TRUST';
+  const steps=['BUILDING_TRUST','EXTRACTING','DIRECT_PROBE','PIVOTING'];
+  document.getElementById('stratFlow').innerHTML=steps.map((s,i)=>{const a=s===strat,d=steps.indexOf(strat)>i;return`<div class="strat-step ${a?'active':d?'done':''}">${s.replace(/_/g,' ')}</div>${i<3?'<span class="strat-arrow">\u2192</span>':''}`}).join('');
+
+  // Evidence
+  const tl={upiIds:'UPI',bankAccounts:'Bank',phoneNumbers:'Phone',emailAddresses:'Email',phishingLinks:'URL',ifscCodes:'IFSC',aadhaarNumbers:'Aadhaar',panNumbers:'PAN',amounts:'Amount'};
+  const items=[];for(const[k,v]of Object.entries(ev))for(const val of v)items.push({type:tl[k]||k,value:val});
+  document.getElementById('evList').innerHTML=items.length?items.map(i=>`<div class="ev-item"><span class="ev-type">${i.type}</span><span class="ev-val">${esc(i.value)}</span></div>`).join(''):'<div class="ev-empty">No evidence yet</div>';
+
+  // Red Flags
+  document.getElementById('rfList').innerHTML=rf.length&&hasText?rf.map(f=>`<span class="rf-tag">${f}</span>`).join(''):'<span style="font-size:10px;color:var(--muted);font-style:italic">None detected</span>';
+
+  // Keywords
+  document.getElementById('kwGrid').innerHTML=Object.entries(kw).map(([c,d])=>{const h=d.hits&&d.hits.length>0&&hasText;return`<div class="kw-row ${h?'hit':''}"><span class="kw-name">${c}</span><span class="kw-score">${h?d.score:0}</span></div>`;}).join('');
+
+  // Callback
+  const allUPI=(state.allEvidence.upiIds||[]).length+(ev.upiIds||[]).length;
+  const allBank=(state.allEvidence.bankAccounts||[]).length+(ev.bankAccounts||[]).length;
+  const kwHits=Object.values(kw).filter(d=>d.hits&&d.hits.length>0).length;
+  const conds=[{l:'Evidence + 10+ msgs',met:(allUPI>0||allBank>0)&&mc>=10},{l:'Conf >85% + 3+ kw + 8+ msgs',met:cls.confidence>0.85&&kwHits>=3&&mc>=8},{l:'15+ messages',met:mc>=15}];
+  const ready=conds.some(c=>c.met);
+  const cc2=ready?'ready':hasText?'waiting':'idle';
+  document.getElementById('cbStatus').innerHTML=`<div class="cb-status ${cc2}">${ready?'\u2705':hasText?'\u23F3':'\u2B55'} ${ready?'Ready for callback':hasText?'Conditions not met':'No session'}</div><ul class="cb-conds">${conds.map(c=>`<li><span style="color:${c.met?'var(--green)':'var(--muted)'}">${c.met?'\u2713':'\u2717'}</span> ${c.l}</li>`).join('')}</ul>`;
+
+  // Meta
+  document.getElementById('metaMC').textContent=mc;
+  document.getElementById('metaStrat').textContent=strat.replace(/_/g,' ');
+  document.getElementById('metaEv').textContent=totalEv+items.length;
+
+  updatePrompt(cls,ev,rf,kw,strat);
+}
+
+// ═══════ SIMULATION ═══════
+function runSimulation(){
+  const scamType=document.getElementById('scam-type').value;
+  const text=document.getElementById('scam-msg').value.trim();
+  if(!text){document.getElementById('scam-msg').style.borderColor='#ef4444';setTimeout(()=>document.getElementById('scam-msg').style.borderColor='',1500);return;}
+
+  // Classify
+  const cls=classifyScam(text);
+  const typeKey=scamType||{KYC_BANKING:'kyc',DIGITAL_ARREST:'digital_arrest',JOB_SCAM:'job_scam',LOTTERY_PRIZE:'lottery',TECH_SUPPORT:'tech_support',SEXTORTION:'sextortion'}[cls.type]||'kyc';
+
+  // Pick persona node
+  const persona=personaMapByType[typeKey]||'persona-sharma';
+  simSteps[5]=[persona];
+  simConnSteps[4]=[['classifier','persona-sharma'],['classifier','persona-lakshmi'],['classifier','persona-vikram']];
+  simConnSteps[5]=[[persona,'gemini-client']];
+
+  // Clear previous sim
+  if(state.simulation.interval)clearInterval(state.simulation.interval);
+  state.simulation={active:true,step:-1,scamType:typeKey,interval:null};
+
+  // Extract and accumulate evidence
+  const ev=extractAll(text);
+  for(const[k,v]of Object.entries(ev))state.allEvidence[k]=[...new Set([...(state.allEvidence[k]||[]),...v])];
+  state.msgCount++;
+
+  // Add to conversation
+  const p=PERSONAS[persona];
+  const resp=p.responses[cls.type]||p.responses.NOT_SCAM;
+  state.conversation.push({role:'scammer',text},{role:'persona',text:resp,persona});
+  renderChat();
+
+  // Animate graph
+  let step=0;
+  state.simulation.interval=setInterval(()=>{
+    state.simulation.step=step;
+    renderDiagram();
+    step++;
+    if(step>9){clearInterval(state.simulation.interval);state.simulation.interval=null;}
+  },500);
+
+  // Update analysis panel
+  onMessageInput();
+}
+
+function resetSimulation(){
+  if(state.simulation.interval)clearInterval(state.simulation.interval);
+  state.simulation={active:false,step:-1,scamType:'',interval:null};
+  state.allEvidence={};state.msgCount=0;state.conversation=[];
+  document.getElementById('scam-type').value='';
+  document.getElementById('scam-msg').value='';
+  renderChat();renderDiagram();
+  renderAnalysis('',{type:'NOT_SCAM',confidence:0},{},{},[]);
+}
+
+function renderChat(){
+  const el=document.getElementById('chatPreview');
+  if(!state.conversation.length){el.innerHTML='<div style="font-size:10px;color:var(--muted);font-style:italic">Run pipeline to see response</div>';return;}
+  el.innerHTML=state.conversation.map(m=>{
+    if(m.role==='scammer')return`<div class="chat-bubble scammer"><div class="chat-label">Scammer</div>${esc(m.text)}</div>`;
+    const p=PERSONAS[m.persona];return`<div class="chat-bubble persona"><div class="chat-label">${p.emoji} ${p.name}</div>${esc(m.text)}</div>`;
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function clearChat(){state.conversation=[];state.msgCount=0;state.allEvidence={};renderChat();onMessageInput();}
+
+// ═══════ DIAGRAM RENDER ═══════
+function renderDiagram(){
+  const svg=document.getElementById('diagram');
+  svg.setAttribute('viewBox',`${-state.panX} ${-state.panY} ${960/state.zoom} ${620/state.zoom}`);
+  let h='<defs>';
+  for(const[k,c]of Object.entries(connStyles))h+=`<marker id="a-${k}" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="${c.color}"/></marker>`;
+  h+='</defs>';
+
+  const vis=new Set(nodes.filter(n=>state.layers[n.layer]).map(n=>n.id));
+  for(const cn of connections){
+    if(!state.conns[cn.type]||!vis.has(cn.from)||!vis.has(cn.to))continue;
+    const f=nodes.find(n=>n.id===cn.from),t=nodes.find(n=>n.id===cn.to),s=connStyles[cn.type];
+    const x1=f.x+f.w/2,y1=f.y+f.h/2,x2=t.x+t.w/2,y2=t.y+t.h/2;
+    const dx=x2-x1,cx1=x1+dx*0.4,cx2=x2-dx*0.4;
+    const anim=state.simulation.active&&isInSimPath(cn);
+    const op=state.simulation.active?(isInSimPath(cn)?1:0.12):0.5;
+    const da=s.dash?`stroke-dasharray="${s.dash}"`:'';
+    h+=`<path d="M${x1},${y1} C${cx1},${y1} ${cx2},${y2} ${x2},${y2}" fill="none" stroke="${s.color}" stroke-width="1.5" ${da} marker-end="url(#a-${cn.type})" opacity="${op}" class="${anim?'flow-animated':''}"/>`;
+    if(cn.label)h+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" fill="${s.color}" font-size="8" text-anchor="middle" opacity="${op*0.8}">${cn.label}</text>`;
+  }
+  for(const n of nodes){
+    if(!state.layers[n.layer])continue;
+    const hc=state.comments.some(c=>c.target===n.id),ia=state.simulation.active&&isInSimStep(n),dm=state.simulation.active&&!isInSimStep(n);
+    const sc=hc?'#22d3ee':'rgba(255,255,255,0.08)',sw=hc?2:1,fo=dm?0.15:0.9,to=dm?0.3:1;
+    h+=`<g class="${ia?'node-active':''}" style="cursor:pointer;color:${n.color}" onclick="openModal('${n.id}')">`;
+    h+=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" fill="${n.color}" fill-opacity="${fo*0.15}" stroke="${sc}" stroke-width="${sw}"/>`;
+    h+=`<text x="${n.x+n.w/2}" y="${n.y+n.h/2-5}" fill="${n.color}" font-size="11" font-weight="600" text-anchor="middle" opacity="${to}">${n.label}</text>`;
+    h+=`<text x="${n.x+n.w/2}" y="${n.y+n.h/2+10}" fill="#64748b" font-size="8" text-anchor="middle" font-family="monospace" opacity="${to*0.7}">${n.subtitle}</text>`;
+    if(hc)h+=`<circle cx="${n.x+n.w-6}" cy="${n.y+6}" r="4" fill="#22d3ee"/>`;
+    h+=`</g>`;
+  }
+  svg.innerHTML=h;
+}
+
+// ═══════ COMMENTS ═══════
+function openModal(id){const n=nodes.find(x=>x.id===id);if(!n)return;state.modalTarget=id;document.getElementById('modal-title').textContent=n.label;document.getElementById('modal-file').textContent=n.subtitle;document.getElementById('modal-input').value='';document.getElementById('modal').classList.add('open');setTimeout(()=>document.getElementById('modal-input').focus(),100);}
+function closeModal(){document.getElementById('modal').classList.remove('open');state.modalTarget=null;}
+function saveComment(){const t=document.getElementById('modal-input').value.trim();if(!t)return;const n=nodes.find(x=>x.id===state.modalTarget);state.comments.push({id:Date.now(),target:state.modalTarget,targetLabel:n.label,targetFile:n.subtitle,text:t});closeModal();renderComments();renderDiagram();}
+function deleteComment(id){state.comments=state.comments.filter(c=>c.id!==id);renderComments();renderDiagram();}
+function renderComments(){document.getElementById('comment-count').textContent=state.comments.length;document.getElementById('comment-list').innerHTML=state.comments.map(c=>`<div class="comment-item"><button class="c-delete" onclick="deleteComment(${c.id})">&times;</button><div class="c-target">${c.targetLabel}</div><div class="c-file">${c.targetFile}</div><div class="c-text">${c.text}</div></div>`).join('');}
+
+// ═══════ ZOOM ═══════
+function zoom(d){state.zoom=Math.max(0.5,Math.min(2,state.zoom+d));renderDiagram();}
+function resetZoom(){state.zoom=1;state.panX=0;state.panY=0;renderDiagram();}
+
+// ═══════ PROMPT ═══════
+function updatePrompt(cls,ev,rf,kw,strat){
+  const parts=['ScamShield AI pipeline analysis'];
+  if(cls&&cls.type!=='NOT_SCAM'){const si=SCAM_LABELS[cls.type];parts.push(`\nClassified: ${si.l} (${Math.round(cls.confidence*100)}% confidence)`);}
+  if(strat)parts.push(`Strategy: ${strat.replace(/_/g,' ').toLowerCase()}`);
+  if(ev){const items=Object.entries(ev).filter(([,v])=>v.length>0);if(items.length)parts.push(`\nEvidence: ${items.map(([k,v])=>`${v.length} ${k}`).join(', ')}`);}
+  if(rf&&rf.length)parts.push(`Red flags: ${rf.join(', ')}`);
+  if(kw){const hits=Object.entries(kw).filter(([,d])=>d.hits&&d.hits.length>0);if(hits.length)parts.push(`Keywords: ${hits.map(([c])=>c).join(', ')}`);}
+  if(state.comments.length){parts.push('\n\nComments:');state.comments.forEach(c=>parts.push(`  ${c.targetLabel} (${c.targetFile}): ${c.text}`));}
+  document.getElementById('prompt-output').textContent=parts.join('\n');
+}
+
+function copyPrompt(){navigator.clipboard.writeText(document.getElementById('prompt-output').textContent).then(()=>{const b=document.getElementById('copy-btn');b.textContent='Copied!';b.classList.add('copied');setTimeout(()=>{b.textContent='Copy';b.classList.remove('copied');},1500);});}
+
+function esc(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// ═══════ BOOT ═══════
+initControls();
+renderDiagram();
+renderAnalysis('',{type:'NOT_SCAM',confidence:0},{},{},[]);
+</script>
+</body>
+</html>

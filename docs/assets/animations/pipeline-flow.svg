@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400">
+  <defs>
+    <style>
+      /* ── Base ── */
+      .bg { fill: #1a1a2e; }
+      .title { font: bold 18px 'Segoe UI', system-ui, sans-serif; fill: #e0e0ff; }
+      .label { font: bold 13px 'Segoe UI', system-ui, sans-serif; fill: #fff; text-anchor: middle; }
+      .sublabel { font: 11px 'Segoe UI', system-ui, sans-serif; fill: #aab; text-anchor: middle; }
+      .icon { font: 20px 'Segoe UI', system-ui, sans-serif; text-anchor: middle; }
+
+      /* ── Pipeline boxes ── */
+      .box-classify  { fill: #2d1b69; stroke: #7c4dff; stroke-width: 2; rx: 10; }
+      .box-persona   { fill: #3b1444; stroke: #e040fb; stroke-width: 2; rx: 10; }
+      .box-response  { fill: #1b2d40; stroke: #40c4ff; stroke-width: 2; rx: 10; }
+      .box-extract   { fill: #1b3b2d; stroke: #69f0ae; stroke-width: 2; rx: 10; }
+      .box-callback  { fill: #3b2d1b; stroke: #ffd740; stroke-width: 2; rx: 10; }
+
+      /* ── Connector lines ── */
+      .connector { stroke: #444; stroke-width: 2; fill: none; stroke-dasharray: 6 4; }
+
+      /* ── Entry / Exit labels ── */
+      .endpoint { font: bold 12px 'Segoe UI', system-ui, sans-serif; fill: #888; text-anchor: middle; }
+
+      /* ── Data packets (dots) ── */
+      .packet {
+        r: 5;
+        opacity: 0;
+      }
+      .p1 { fill: #7c4dff; animation: flow1 6s ease-in-out infinite; }
+      .p2 { fill: #e040fb; animation: flow2 6s ease-in-out infinite; }
+      .p3 { fill: #40c4ff; animation: flow3 6s ease-in-out infinite; }
+      .p4 { fill: #69f0ae; animation: flow4 6s ease-in-out infinite; }
+      .p5 { fill: #ffd740; animation: flow5 6s ease-in-out infinite; }
+
+      /* ── Glow pulse on active box ── */
+      .glow-classify  { animation: glowC 6s ease-in-out infinite; }
+      .glow-persona   { animation: glowP 6s ease-in-out infinite; }
+      .glow-response  { animation: glowR 6s ease-in-out infinite; }
+      .glow-extract   { animation: glowE 6s ease-in-out infinite; }
+      .glow-callback  { animation: glowK 6s ease-in-out infinite; }
+
+      /* ── Flow keyframes: each packet travels one segment ── */
+      /* Segment 1: Request arrow → Classify box (x 30→145) */
+      @keyframes flow1 {
+        0%   { cx: 30;  opacity: 0; }
+        2%   { cx: 30;  opacity: 1; }
+        15%  { cx: 145; opacity: 1; }
+        17%  { opacity: 0; }
+        100% { opacity: 0; }
+      }
+      /* Segment 2: Classify → Persona (x 265→325) */
+      @keyframes flow2 {
+        0%,17%  { cx: 265; opacity: 0; }
+        19%     { cx: 265; opacity: 1; }
+        32%     { cx: 325; opacity: 1; }
+        34%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      /* Segment 3: Persona → Response (x 445→505) */
+      @keyframes flow3 {
+        0%,34%  { cx: 445; opacity: 0; }
+        36%     { cx: 445; opacity: 1; }
+        49%     { cx: 505; opacity: 1; }
+        51%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      /* Segment 4: Response → Extract (x 625→685) */
+      @keyframes flow4 {
+        0%,51%  { cx: 625; opacity: 0; }
+        53%     { cx: 625; opacity: 1; }
+        66%     { cx: 685; opacity: 1; }
+        68%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      /* Segment 5: Extract → Callback arrow end (x 805→870) */
+      @keyframes flow5 {
+        0%,68%  { cx: 805; opacity: 0; }
+        70%     { cx: 805; opacity: 1; }
+        83%     { cx: 870; opacity: 1; }
+        85%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+
+      /* ── Box glow keyframes ── */
+      @keyframes glowC {
+        0%,2%   { filter: none; }
+        5%      { filter: drop-shadow(0 0 8px #7c4dff); }
+        15%     { filter: drop-shadow(0 0 8px #7c4dff); }
+        20%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowP {
+        0%,19%  { filter: none; }
+        22%     { filter: drop-shadow(0 0 8px #e040fb); }
+        32%     { filter: drop-shadow(0 0 8px #e040fb); }
+        37%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowR {
+        0%,36%  { filter: none; }
+        39%     { filter: drop-shadow(0 0 8px #40c4ff); }
+        49%     { filter: drop-shadow(0 0 8px #40c4ff); }
+        54%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowE {
+        0%,53%  { filter: none; }
+        56%     { filter: drop-shadow(0 0 8px #69f0ae); }
+        66%     { filter: drop-shadow(0 0 8px #69f0ae); }
+        71%     { filter: none; }
+        100%    { filter: none; }
+      }
+      @keyframes glowK {
+        0%,70%  { filter: none; }
+        73%     { filter: drop-shadow(0 0 8px #ffd740); }
+        83%     { filter: drop-shadow(0 0 8px #ffd740); }
+        88%     { filter: none; }
+        100%    { filter: none; }
+      }
+
+      /* ── Arrow heads ── */
+      .arrow { fill: #888; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="900" height="400" />
+
+  <!-- Title -->
+  <text class="title" x="450" y="40" text-anchor="middle">ScamShield AI Processing Pipeline</text>
+
+  <!-- ── Entry arrow ── -->
+  <line class="connector" x1="30" y1="200" x2="140" y2="200" />
+  <polygon class="arrow" points="140,194 155,200 140,206" />
+  <text class="endpoint" x="50" y="175">Request</text>
+
+  <!-- ── Box 1: Classification ── -->
+  <g class="glow-classify">
+    <rect class="box-classify" x="155" y="155" width="110" height="90" />
+  </g>
+  <text class="icon" x="210" y="195">&#x1F50D;</text>
+  <text class="label" x="210" y="218">Classify</text>
+  <text class="sublabel" x="210" y="235">Scam Type</text>
+
+  <!-- Connector 1→2 -->
+  <line class="connector" x1="265" y1="200" x2="320" y2="200" />
+  <polygon class="arrow" points="320,194 335,200 320,206" />
+
+  <!-- ── Box 2: Persona Selection ── -->
+  <g class="glow-persona">
+    <rect class="box-persona" x="335" y="155" width="110" height="90" />
+  </g>
+  <text class="icon" x="390" y="195">&#x1F3AD;</text>
+  <text class="label" x="390" y="218">Persona</text>
+  <text class="sublabel" x="390" y="235">Selection</text>
+
+  <!-- Connector 2→3 -->
+  <line class="connector" x1="445" y1="200" x2="500" y2="200" />
+  <polygon class="arrow" points="500,194 515,200 500,206" />
+
+  <!-- ── Box 3: Response Generation ── -->
+  <g class="glow-response">
+    <rect class="box-response" x="515" y="155" width="110" height="90" />
+  </g>
+  <text class="icon" x="570" y="195">&#x1F4AC;</text>
+  <text class="label" x="570" y="218">Response</text>
+  <text class="sublabel" x="570" y="235">Generation</text>
+
+  <!-- Connector 3→4 -->
+  <line class="connector" x1="625" y1="200" x2="680" y2="200" />
+  <polygon class="arrow" points="680,194 695,200 680,206" />
+
+  <!-- ── Box 4: Evidence Extraction ── -->
+  <g class="glow-extract">
+    <rect class="box-extract" x="695" y="155" width="110" height="90" />
+  </g>
+  <text class="icon" x="750" y="195">&#x1F4CB;</text>
+  <text class="label" x="750" y="218">Extract</text>
+  <text class="sublabel" x="750" y="235">Evidence</text>
+
+  <!-- Connector 4→Exit -->
+  <line class="connector" x1="805" y1="200" x2="860" y2="200" />
+  <polygon class="arrow" points="860,194 875,200 860,206" />
+  <text class="endpoint" x="860" y="175">Callback</text>
+
+  <!-- ── Data packets ── -->
+  <circle class="packet p1" cy="200" />
+  <circle class="packet p2" cy="200" />
+  <circle class="packet p3" cy="200" />
+  <circle class="packet p4" cy="200" />
+  <circle class="packet p5" cy="200" />
+
+  <!-- ── Secondary info row ── -->
+  <text class="sublabel" x="210" y="290" fill="#7c4dff">Gemini LLM</text>
+  <text class="sublabel" x="390" y="290" fill="#e040fb">3 Personas</text>
+  <text class="sublabel" x="570" y="290" fill="#40c4ff">Gemini LLM</text>
+  <text class="sublabel" x="750" y="290" fill="#69f0ae">Regex + NLP</text>
+
+  <!-- ── Legend ── -->
+  <rect x="250" y="335" width="400" height="45" rx="8" fill="#16162a" stroke="#333" stroke-width="1" />
+  <circle cx="290" cy="358" r="5" fill="#7c4dff" />
+  <text class="sublabel" x="330" y="362" fill="#bbb">Classify</text>
+  <circle cx="380" cy="358" r="5" fill="#e040fb" />
+  <text class="sublabel" x="420" y="362" fill="#bbb">Persona</text>
+  <circle cx="470" cy="358" r="5" fill="#40c4ff" />
+  <text class="sublabel" x="514" y="362" fill="#bbb">Response</text>
+  <circle cx="560" cy="358" r="5" fill="#69f0ae" />
+  <text class="sublabel" x="598" y="362" fill="#bbb">Extract</text>
+</svg>

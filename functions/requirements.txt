@@ -1,0 +1,22 @@
+# Firebase Functions
+firebase-functions>=0.4.0
+firebase-admin>=6.4.0
+
+# Google Gemini (new unified SDK)
+google-genai>=1.0.0
+
+# Google Cloud Tasks (for delayed callbacks)
+google-cloud-tasks>=2.0.0
+
+# Data Validation
+pydantic>=2.5.0
+
+# HTTP Client (for GUVI callback)
+httpx>=0.26.0
+
+# Utilities
+python-dateutil>=2.8.2
+
+# Production Hardening
+python-json-logger>=2.0.0
+pybreaker>=1.2.0

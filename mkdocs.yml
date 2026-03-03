@@ -1,0 +1,123 @@
+site_name: ScamShield AI
+site_description: AI-powered honeypot system that engages scammers with culturally-authentic personas to extract intelligence
+site_url: https://scam.failsafesolutions.org/
+repo_url: https://github.com/kn00m1/scamshield-ai
+repo_name: kn00m1/scamshield-ai
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - content.code.copy
+    - content.code.annotate
+    - search.suggest
+    - search.highlight
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Quick Start: getting-started/quickstart.md
+    - Prerequisites: getting-started/prerequisites.md
+    - Configuration: getting-started/configuration.md
+    - Local Development: getting-started/local-development.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Processing Pipeline: architecture/processing-pipeline.md
+    - Persona System: architecture/persona-system.md
+    - Evidence Extraction: architecture/evidence-extraction.md
+    - Session Management: architecture/session-management.md
+    - Security: architecture/security.md
+  - Building ScamShield:
+    - building-scamshield/00-prologue.md
+    - building-scamshield/01-foundations.md
+    - building-scamshield/02-first-endpoint.md
+    - building-scamshield/03-persona-engineering.md
+    - building-scamshield/04-evidence-extraction.md
+    - building-scamshield/05-intelligence-pipeline.md
+    - building-scamshield/06-self-correction.md
+    - building-scamshield/07-hardening.md
+    - building-scamshield/08-cicd-and-dashboard.md
+    - building-scamshield/09-evaluation-optimization.md
+  - Deployment:
+    - Firebase Functions: deployment/firebase-functions.md
+    - Cloud Run Dashboard: deployment/cloud-run-dashboard.md
+    - CI/CD Pipeline: deployment/ci-cd-pipeline.md
+    - Cloudflare Proxy: deployment/cloudflare-proxy.md
+  - API Reference:
+    - Request & Response: api-reference/request-response.md
+    - Callback Format: api-reference/callback-format.md
+    - Error Handling: api-reference/error-handling.md
+  - Contributing:
+    - How to Contribute: contributing/contributing.md
+    - Coding Standards: contributing/coding-standards.md
+    - Testing Guide: contributing/testing-guide.md
+    - Adding Personas: contributing/adding-personas.md
+    - Adding Extractors: contributing/adding-extractors.md
+  - Dev Diary:
+    - The Story: dev-diary/index.md
+    - The Blitz: dev-diary/01-the-blitz.md
+    - Hardening Under Pressure: dev-diary/02-hardening-under-pressure.md
+    - The Presentation: dev-diary/03-the-presentation.md
+    - Scouting the Competition: dev-diary/04-scouting-competition.md
+    - The Rework: dev-diary/05-the-rework.md
+    - Reflections: dev-diary/06-reflections.md
+    - Conversation Highlights:
+      - How to Read These: dev-diary/conversation-highlights/README.md
+      - Building Personas: dev-diary/conversation-highlights/building-personas.md
+      - Security Audit: dev-diary/conversation-highlights/security-audit.md
+      - Score Optimization: dev-diary/conversation-highlights/score-optimization.md
+  - Roadmap: roadmap.md
+  - Changelog: changelog.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/kn00m1/scamshield-ai

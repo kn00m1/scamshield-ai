@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 550">
+  <defs>
+    <style>
+      .bg { fill: #1a1a2e; }
+      .title { font: bold 18px 'Segoe UI', system-ui, sans-serif; fill: #e0e0ff; text-anchor: middle; }
+
+      /* ── State nodes ── */
+      .state-circle {
+        stroke-width: 2.5;
+        fill-opacity: 0.15;
+      }
+      .st-trust   { fill: #4fc3f7; stroke: #4fc3f7; }
+      .st-extract  { fill: #69f0ae; stroke: #69f0ae; }
+      .st-probe   { fill: #ff8a65; stroke: #ff8a65; }
+      .st-pivot   { fill: #ce93d8; stroke: #ce93d8; }
+
+      .state-label {
+        font: bold 13px 'Segoe UI', system-ui, sans-serif;
+        fill: #fff;
+        text-anchor: middle;
+      }
+      .state-icon {
+        font: 22px 'Segoe UI', system-ui, sans-serif;
+        text-anchor: middle;
+      }
+
+      /* ── Transition arrows ── */
+      .trans-line {
+        fill: none;
+        stroke: #555;
+        stroke-width: 1.5;
+        marker-end: url(#arrowhead);
+      }
+      .trans-label {
+        font: italic 10px 'Segoe UI', system-ui, sans-serif;
+        fill: #aaa;
+        text-anchor: middle;
+      }
+
+      /* ── Active state highlight ring ── */
+      .highlight-ring {
+        fill: none;
+        stroke-width: 3;
+        opacity: 0;
+      }
+      .hr-trust   { stroke: #4fc3f7; animation: activateTrust   8s ease-in-out infinite; }
+      .hr-extract { stroke: #69f0ae; animation: activateExtract  8s ease-in-out infinite; }
+      .hr-probe   { stroke: #ff8a65; animation: activateProbe    8s ease-in-out infinite; }
+      .hr-pivot   { stroke: #ce93d8; animation: activatePivot    8s ease-in-out infinite; }
+
+      /* ── Pulse ring ── */
+      .pulse-ring {
+        fill: none;
+        stroke-width: 2;
+        opacity: 0;
+      }
+      .pr-trust   { stroke: #4fc3f7; animation: pulseTrust   8s ease-in-out infinite; }
+      .pr-extract { stroke: #69f0ae; animation: pulseExtract  8s ease-in-out infinite; }
+      .pr-probe   { stroke: #ff8a65; animation: pulseProbe    8s ease-in-out infinite; }
+      .pr-pivot   { stroke: #ce93d8; animation: pulsePivot    8s ease-in-out infinite; }
+
+      /* ── Transition path highlight ── */
+      .path-highlight {
+        fill: none;
+        stroke-width: 2.5;
+        opacity: 0;
+        stroke-dasharray: 200;
+        stroke-dashoffset: 200;
+      }
+      .ph-t2e { stroke: #69f0ae; animation: tracePath1 8s ease-in-out infinite; }
+      .ph-e2p { stroke: #ff8a65; animation: tracePath2 8s ease-in-out infinite; }
+      .ph-p2v { stroke: #ce93d8; animation: tracePath3 8s ease-in-out infinite; }
+      .ph-v2t { stroke: #4fc3f7; animation: tracePath4 8s ease-in-out infinite; }
+
+      /* ── Keyframes: cycle through 4 states ── */
+      /* State 1: BUILDING_TRUST (0-25%) */
+      @keyframes activateTrust {
+        0%   { opacity: 0; }
+        3%   { opacity: 1; }
+        22%  { opacity: 1; }
+        25%  { opacity: 0; }
+        100% { opacity: 0; }
+      }
+      @keyframes pulseTrust {
+        0%   { opacity: 0; r: 55; }
+        3%   { opacity: 0.6; r: 55; }
+        15%  { opacity: 0; r: 80; }
+        100% { opacity: 0; }
+      }
+
+      /* State 2: EXTRACTING (25-50%) */
+      @keyframes activateExtract {
+        0%,25%  { opacity: 0; }
+        28%     { opacity: 1; }
+        47%     { opacity: 1; }
+        50%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes pulseExtract {
+        0%,25%  { opacity: 0; r: 55; }
+        28%     { opacity: 0.6; r: 55; }
+        40%     { opacity: 0; r: 80; }
+        100%    { opacity: 0; }
+      }
+
+      /* State 3: DIRECT_PROBE (50-75%) */
+      @keyframes activateProbe {
+        0%,50%  { opacity: 0; }
+        53%     { opacity: 1; }
+        72%     { opacity: 1; }
+        75%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes pulseProbe {
+        0%,50%  { opacity: 0; r: 55; }
+        53%     { opacity: 0.6; r: 55; }
+        65%     { opacity: 0; r: 80; }
+        100%    { opacity: 0; }
+      }
+
+      /* State 4: PIVOTING (75-100%) */
+      @keyframes activatePivot {
+        0%,75%  { opacity: 0; }
+        78%     { opacity: 1; }
+        97%     { opacity: 1; }
+        100%    { opacity: 0; }
+      }
+      @keyframes pulsePivot {
+        0%,75%  { opacity: 0; r: 55; }
+        78%     { opacity: 0.6; r: 55; }
+        90%     { opacity: 0; r: 80; }
+        100%    { opacity: 0; }
+      }
+
+      /* ── Path trace keyframes ── */
+      @keyframes tracePath1 {
+        0%,20%  { opacity: 0; stroke-dashoffset: 200; }
+        22%     { opacity: 0.8; }
+        28%     { stroke-dashoffset: 0; opacity: 0.8; }
+        32%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes tracePath2 {
+        0%,45%  { opacity: 0; stroke-dashoffset: 200; }
+        47%     { opacity: 0.8; }
+        53%     { stroke-dashoffset: 0; opacity: 0.8; }
+        57%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes tracePath3 {
+        0%,70%  { opacity: 0; stroke-dashoffset: 200; }
+        72%     { opacity: 0.8; }
+        78%     { stroke-dashoffset: 0; opacity: 0.8; }
+        82%     { opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes tracePath4 {
+        0%,93%  { opacity: 0; stroke-dashoffset: 200; }
+        95%     { opacity: 0.8; }
+        99%     { stroke-dashoffset: 0; opacity: 0.8; }
+        100%    { opacity: 0; }
+      }
+
+      /* ── Legend ── */
+      .legend-bg { fill: #16162a; stroke: #333; stroke-width: 1; rx: 8; }
+      .legend-text { font: 11px 'Segoe UI', system-ui, sans-serif; fill: #bbb; }
+    </style>
+
+    <marker id="arrowhead" viewBox="0 0 10 7" refX="10" refY="3.5"
+            markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#777" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="800" height="550" />
+
+  <!-- Title -->
+  <text class="title" x="400" y="38">Engagement Strategy State Machine</text>
+
+  <!-- ═══════════════════════════════════════
+       State positions (diamond layout):
+       TRUST:   400, 110  (top)
+       EXTRACT: 620, 260  (right)
+       PROBE:   400, 410  (bottom)
+       PIVOT:   180, 260  (left)
+       ═══════════════════════════════════════ -->
+
+  <!-- ── Transition arrows (behind states) ── -->
+  <!-- Trust → Extract (top-right) -->
+  <path class="trans-line" d="M 445,140 Q 560,160 585,225" />
+  <text class="trans-label" x="540" y="165">confidence &gt; 0.7</text>
+
+  <!-- Extract → Probe (bottom-right) -->
+  <path class="trans-line" d="M 585,295 Q 560,370 445,395" />
+  <text class="trans-label" x="545" y="365">evidence found</text>
+
+  <!-- Probe → Pivot (bottom-left) -->
+  <path class="trans-line" d="M 355,395 Q 245,370 215,295" />
+  <text class="trans-label" x="260" y="370">stalled 3 turns</text>
+
+  <!-- Pivot → Trust (top-left) -->
+  <path class="trans-line" d="M 215,225 Q 245,160 355,140" />
+  <text class="trans-label" x="256" y="167">topic changed</text>
+
+  <!-- ── Diagonal transitions ── -->
+  <!-- Trust → Probe (vertical shortcut) -->
+  <path class="trans-line" d="M 380,155 L 380,370" />
+  <text class="trans-label" x="360" y="265" transform="rotate(-90,360,265)">direct ask</text>
+
+  <!-- Extract → Pivot (horizontal shortcut) -->
+  <path class="trans-line" d="M 575,270 L 230,270" />
+  <text class="trans-label" x="400" y="260">no progress</text>
+
+  <!-- ── Path highlight overlays ── -->
+  <path class="path-highlight ph-t2e" d="M 445,140 Q 560,160 585,225" />
+  <path class="path-highlight ph-e2p" d="M 585,295 Q 560,370 445,395" />
+  <path class="path-highlight ph-p2v" d="M 355,395 Q 245,370 215,295" />
+  <path class="path-highlight ph-v2t" d="M 215,225 Q 245,160 355,140" />
+
+  <!-- ══════════════ STATE NODES ══════════════ -->
+
+  <!-- BUILDING_TRUST (top) -->
+  <g>
+    <circle class="pulse-ring pr-trust" cx="400" cy="120" r="55" />
+    <circle class="highlight-ring hr-trust" cx="400" cy="120" r="55" />
+    <circle class="state-circle st-trust" cx="400" cy="120" r="50" />
+    <text class="state-icon" x="400" y="115">&#x1F91D;</text>
+    <text class="state-label" x="400" y="138">BUILDING</text>
+    <text class="state-label" x="400" y="153" font-size="11">TRUST</text>
+  </g>
+
+  <!-- EXTRACTING (right) -->
+  <g>
+    <circle class="pulse-ring pr-extract" cx="620" cy="260" r="55" />
+    <circle class="highlight-ring hr-extract" cx="620" cy="260" r="55" />
+    <circle class="state-circle st-extract" cx="620" cy="260" r="50" />
+    <text class="state-icon" x="620" y="255">&#x1F4E5;</text>
+    <text class="state-label" x="620" y="278">EXTRACTING</text>
+  </g>
+
+  <!-- DIRECT_PROBE (bottom) -->
+  <g>
+    <circle class="pulse-ring pr-probe" cx="400" cy="400" r="55" />
+    <circle class="highlight-ring hr-probe" cx="400" cy="400" r="55" />
+    <circle class="state-circle st-probe" cx="400" cy="400" r="50" />
+    <text class="state-icon" x="400" y="395">&#x1F50E;</text>
+    <text class="state-label" x="400" y="418">DIRECT</text>
+    <text class="state-label" x="400" y="433" font-size="11">PROBE</text>
+  </g>
+
+  <!-- PIVOTING (left) -->
+  <g>
+    <circle class="pulse-ring pr-pivot" cx="180" cy="260" r="55" />
+    <circle class="highlight-ring hr-pivot" cx="180" cy="260" r="55" />
+    <circle class="state-circle st-pivot" cx="180" cy="260" r="50" />
+    <text class="state-icon" x="180" y="255">&#x1F504;</text>
+    <text class="state-label" x="180" y="278">PIVOTING</text>
+  </g>
+
+  <!-- ── Legend ── -->
+  <rect class="legend-bg" x="230" y="490" width="340" height="40" />
+  <circle cx="260" cy="510" r="6" fill="#4fc3f7" opacity="0.6" />
+  <text class="legend-text" x="275" y="514">Trust</text>
+  <circle cx="320" cy="510" r="6" fill="#69f0ae" opacity="0.6" />
+  <text class="legend-text" x="335" y="514">Extract</text>
+  <circle cx="395" cy="510" r="6" fill="#ff8a65" opacity="0.6" />
+  <text class="legend-text" x="410" y="514">Probe</text>
+  <circle cx="460" cy="510" r="6" fill="#ce93d8" opacity="0.6" />
+  <text class="legend-text" x="475" y="514">Pivot</text>
+</svg>

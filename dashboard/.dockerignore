@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+README.md
+.env
+.env.*
+*.md
+.streamlit/secrets.toml
